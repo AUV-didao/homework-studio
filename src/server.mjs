@@ -5,9 +5,16 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
+import * as C from './criteria.mjs';
 import { getStudentPaper, submitAnswers } from './submissions.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
-import { ToolError } from './tools/dispatch.mjs';
+import { ToolError, createDispatcher } from './tools/dispatch.mjs';
+import { buildHandlers } from './build.mjs';
+import { assignHandlers } from './assign.mjs';
+import { gradingHandlers } from './grading.mjs';
+import { checkHandlers } from './check.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 
 const PUBLIC_DIR = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
@@ -77,7 +84,41 @@ function studentAssignmentDetail(db, studentId, assignmentId) {
   };
 }
 
-export function createAppServer({ db }) {
+export const SLASH_COMMANDS = [
+  { command: '/check', tool: 'homework_check', description: '检查批改：/check [作业id] | /check submissions <作业id> | /check learning <学生id>' },
+  { command: '/build', tool: 'homework_build', description: '构建分层作业：/build context <单元> | /build plan <by_goal|reinforcement|comprehensive>' },
+  { command: '/assign', tool: 'homework_assign', description: '分发作业：/assign publish <草稿id> | /assign status <作业id> | /assign close <作业id>' },
+];
+
+// 斜杠命令是确定性入口：解析成 (工具, 动作, 参数)，与自然语言经 Vika
+// 判断后调用的是同一批工具、同一分发路径，结果一致。
+export function parseSlashCommand(content) {
+  const parts = String(content).trim().split(/\s+/);
+  const [cmd, sub, arg] = parts;
+  switch (cmd) {
+    case '/check':
+      if (sub === 'submissions') return { tool: 'homework_check', action: 'submissions', params: { assignmentId: arg } };
+      if (sub === 'learning') return { tool: 'homework_check', action: 'learning', params: { studentId: arg } };
+      return { tool: 'homework_check', action: 'review_summary', params: sub ? { assignmentId: sub } : {} };
+    case '/build':
+      if (sub === 'context') return { tool: 'homework_build', action: 'context', params: { unit: arg ?? '', mode: 'by_goal' } };
+      if (sub === 'plan') return { tool: 'homework_build', action: 'plan', params: { mode: arg ?? 'by_goal' } };
+      throw new ToolError('invalid_params', '/build 用法：/build context <单元> | /build plan <方式>');
+    case '/assign':
+      if (sub === 'publish') return { tool: 'homework_assign', action: 'publish', params: { draftId: arg } };
+      if (sub === 'status') return { tool: 'homework_assign', action: 'status', params: { assignmentId: arg } };
+      if (sub === 'close') return { tool: 'homework_assign', action: 'close', params: { assignmentId: arg } };
+      throw new ToolError('invalid_params', '/assign 用法：/assign publish <草稿id> | status | close');
+    default:
+      throw new ToolError('invalid_params', `未知命令 ${cmd}，可用：/check /build /assign`);
+  }
+}
+
+export function createAppServer({ db, uploadDir = 'data/uploads' }) {
+  const dispatcher = createDispatcher({
+    db,
+    handlers: [buildHandlers(), assignHandlers(), gradingHandlers(), checkHandlers()],
+  });
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname;
@@ -118,6 +159,84 @@ export function createAppServer({ db }) {
           kind: body.kind ?? 'initial', hintSeen: !!body.hintSeen,
         });
         return sendJson(res, 200, { receipt });
+      }
+
+      // ---- 教师端（I-13）----
+      if (path.startsWith('/api/teacher/') || path.startsWith('/api/conversations')) {
+        const user = authUser(db, req);
+        if (!user) return sendJson(res, 401, { error: '未登录' });
+        if (user.role !== 'teacher') return sendJson(res, 403, { error: '教师端只对教师开放' });
+
+        if (req.method === 'GET' && path === '/api/teacher/commands') {
+          return sendJson(res, 200, { commands: SLASH_COMMANDS });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/classes') {
+          return sendJson(res, 200, { classes: A.listTeacherClasses(db, user.id) });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/classes') {
+          const body = await readJson(req);
+          return sendJson(res, 200, { class: A.createClass(db, user.id, body.name ?? '') });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/criteria') {
+          const unit = url.searchParams.get('unit') ?? '';
+          return sendJson(res, 200, {
+            current: C.getCurrentCriteria(db, unit),
+            versions: C.listCriteriaVersions(db, unit),
+            goals: C.listGoals(db, unit),
+          });
+        }
+        if (req.method === 'POST' && path === '/api/conversations') {
+          const body = await readJson(req);
+          const classId = body.classId ?? null;
+          if (classId && !A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权在该班级下建会话' });
+          }
+          const conv = { id: randomUUID(), created_at: new Date().toISOString() };
+          db.prepare('INSERT INTO conversations (id, teacher_id, class_id, title, created_at) VALUES (?,?,?,?,?)')
+            .run(conv.id, user.id, classId, body.title ?? '', conv.created_at);
+          return sendJson(res, 200, { conversation: { id: conv.id, classId, title: body.title ?? '' } });
+        }
+        if (req.method === 'GET' && path === '/api/conversations') {
+          const rows = db.prepare('SELECT * FROM conversations WHERE teacher_id = ? ORDER BY created_at DESC').all(user.id);
+          return sendJson(res, 200, { conversations: rows });
+        }
+        const msgMatch = /^\/api\/conversations\/([\w-]+)\/messages$/.exec(path);
+        if (req.method === 'POST' && msgMatch) {
+          const conv = db.prepare('SELECT * FROM conversations WHERE id = ? AND teacher_id = ?').get(msgMatch[1], user.id);
+          if (!conv) return sendJson(res, 404, { error: '会话不存在' });
+          const body = await readJson(req);
+          const content = String(body.content ?? '');
+          const attachments = body.attachments ?? [];
+          db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
+            .run(randomUUID(), conv.id, 'user', content, JSON.stringify(attachments), new Date().toISOString());
+          let toolResult = null;
+          if (content.trim().startsWith('/')) {
+            const call = parseSlashCommand(content);
+            toolResult = dispatcher.dispatch(user, call.tool, call.action, call.params, { classId: conv.class_id });
+            db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
+              .run(randomUUID(), conv.id, 'tool', JSON.stringify({ tool: call.tool, action: call.action, result: toolResult }),
+                '[]', new Date().toISOString());
+          }
+          // 自然语言消息只落库：意图判断与执行归 Vika 运行时（未联调时不假装执行）
+          return sendJson(res, 200, { ok: true, toolResult, routed: toolResult ? 'tool' : 'vika' });
+        }
+        const attMatch = /^\/api\/conversations\/([\w-]+)\/attachments$/.exec(path);
+        if (req.method === 'POST' && attMatch) {
+          const conv = db.prepare('SELECT * FROM conversations WHERE id = ? AND teacher_id = ?').get(attMatch[1], user.id);
+          if (!conv) return sendJson(res, 404, { error: '会话不存在' });
+          const body = await readJson(req);
+          const name = String(body.name ?? 'file');
+          const data = Buffer.from(String(body.contentBase64 ?? ''), 'base64');
+          const dir = join(uploadDir, conv.id);
+          mkdirSync(dir, { recursive: true });
+          const stored = `${randomUUID()}-${name.replace(/[^\w.一-龥-]/g, '_')}`;
+          writeFileSync(join(dir, stored), data);
+          const attachment = { id: randomUUID(), name, mime: body.mime ?? '', size: data.length, storedPath: join(dir, stored) };
+          db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
+            .run(randomUUID(), conv.id, 'user', '', JSON.stringify([attachment]), new Date().toISOString());
+          return sendJson(res, 200, { attachment });
+        }
+        return sendJson(res, 404, { error: 'not found' });
       }
 
       // 静态文件（public/）
