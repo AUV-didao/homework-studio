@@ -1,0 +1,36 @@
+/* homework-studio 共享设计基础（苹果风格；全站禁用绿色） */
+:root {
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --sub: #6e6e73;
+  --line: #d2d2d7;
+  --accent: #0071e3;
+  --accent-text: #ffffff;
+  --danger: #d70015;
+  --warn: #b25000;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+button {
+  font: inherit; border: 0; border-radius: 980px; padding: 8px 16px;
+  background: var(--accent); color: var(--accent-text); cursor: pointer;
+}
+button.secondary { background: #e8e8ed; color: var(--text); }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea {
+  font: inherit; width: 100%; padding: 10px 12px; margin: 6px 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+}
+label { font-size: 13px; color: var(--sub); }
+.muted { color: var(--sub); font-size: 13px; }
+.error { color: var(--danger); font-size: 14px; }
+.verdict-correct { color: var(--accent); font-weight: 600; }
+.verdict-wrong { color: var(--danger); font-weight: 600; }
+.verdict-partial, .verdict-unjudgeable { color: var(--warn); font-weight: 600; }
