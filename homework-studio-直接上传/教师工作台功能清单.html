@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师工作台功能清单 · 分层作业系统</title>
+<style>
+  :root {
+    --ink: #1b2230;
+    --ink-2: #55606f;
+    --line: #dfe4ec;
+    --bg: #f5f7fa;
+    --card: #fff;
+    --primary: #1f6feb;
+    --ok: #1a7f45;
+    --warn: #8a5a00;
+    --danger: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 24px 72px; }
+  header h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: .3px; }
+  header p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  h2 { margin: 40px 0 12px; font-size: 19px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+  h3 { margin: 26px 0 8px; font-size: 16px; }
+  p { margin: 0 0 10px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; background: #eef2f8; padding: 1px 5px; border-radius: 4px; }
+  ul { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .lead { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 8px; padding: 14px 16px; margin: 18px 0; }
+  .lead strong { color: var(--primary); }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 6px; }
+  .node { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  .node b { display: block; font-size: 14.5px; }
+  .node span { color: var(--ink-2); font-size: 14px; }
+  .node.thin { border-style: dashed; }
+  .arrow { color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 10px 0 18px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14.5px; }
+  th { background: #eef2f8; font-weight: 600; font-size: 14px; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 14px; border: 1px solid; }
+  .t-have { color: var(--ok); background: #e9f6ee; border-color: #b6e0c5; }
+  .t-none { color: var(--danger); background: #fdecea; border-color: #eeb9b4; }
+  .t-note { color: var(--warn); background: #fff5e0; border-color: #f0d79a; }
+  .no-list li { color: #2b3444; }
+  footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+  @media print {
+    body { background: #fff; font-size: 12pt; }
+    main { padding: 0; max-width: none; }
+    .lead, .node, table { box-shadow: none; }
+    h2 { break-after: avoid; }
+    table, .lead { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>教师工作台 · 功能清单</h1>
+  <p>分层作业系统 v1（单教师 · 单机）｜对应代码：<code>homework-studio/public/</code></p>
+</header>
+
+<div class="lead">
+  <p><strong>一句话定位：</strong>教师工作台是这套系统里<strong>唯一给老师用的界面</strong>，把「配置 → 生成 → 审核 → 定稿 → 导出」串成四个页面。</p>
+  <p style="margin:0">它同时是<strong>最后一个环节的执行者</strong>：AI 只出草稿，题目能不能发给学生，由教师在这里逐题点「通过」决定。</p>
+</div>
+
+<h2>一、它在系统里的位置</h2>
+
+<div class="chain">
+  <div class="node"><b>教师</b><span>只会在这里操作</span></div>
+  <div class="arrow">→</div>
+  <div class="node thin"><b>教师工作台</b><span>四视图，薄客户端</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>作业应用服务</b><span>状态机 · 存储 · 导出</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Worker</b><span>OV 背景知识 · DeepSeek 生成</span></div>
+</div>
+
+<p><strong>工作台是「入口」，但规则不在它手里。</strong>它只管三件事：把教师填的东西收集好、把服务返回的状态画出来、把错误翻成中文。所有判断都在作业服务里：任务状态机、版本锁（<code>baseVersion</code>）、审核状态、导出内容。这样做的好处是换界面不会动规则，也是为什么工作台里<strong>找不到一句业务校验的“真相”</strong>——它只做同样的检查，好让老师少等一次往返。</p>
+
+<h2>二、全局能力</h2>
+<table>
+  <tr><th style="width:170px">能力</th><th>具体表现</th></tr>
+  <tr><td>服务自检</td><td>进页面即查 <code>GET /api/health</code>；顶栏胶囊显示「假 Worker（样例数据）」或「服务已连接」，悬停可见 Worker 名与数据库状态；点胶囊重新检测并刷新列表。</td></tr>
+  <tr><td>两条提醒横幅</td><td>样例数据常驻黄条（仅在假 Worker 时出现）；服务断开时红条，直接给出 <code>node src/main.mjs</code> 命令和目录。</td></tr>
+  <tr><td>四视图导航</td><td>我的作业 / 新建·配置 / 题目审阅 / 定稿导出；没有题目时后两个为禁用态。</td></tr>
+  <tr><td>错误提示</td><td>17 个错误码各有中文说明。版本冲突提示刷新但<strong>不清空已填内容</strong>；未审核通过给出未通过题号；结构不合格列出被拒字段；服务断开亮红条。</td></tr>
+  <tr><td>加载反馈</td><td>请求超过 300ms 才显示「加载中」，避免快请求闪烁。</td></tr>
+  <tr><td>离线可用</td><td>纯本地 HTML/CSS/JS，不引用任何 CDN、外部字体、图标库；断网照常使用。</td></tr>
+  <tr><td>可读性</td><td>全站字号 ≥14px；窄屏（≤900px）自动单列，题目清单变为可横向滑动。</td></tr>
+  <tr><td>打印</td><td>打印时隐藏顶栏、标签、按钮、表单，只留当前视图内容。</td></tr>
+</table>
+
+<h2>三、V1 我的作业</h2>
+<ul>
+  <li>按「进行中 / 已定稿」分组列出项目，每项显示 <code>年级 · 主题</code>、<code>N 题 · 待审 M · 已通过 K</code>、更新时间、状态胶囊。</li>
+  <li>点任意项目进入：有题目 → 审阅页；无题目 → 配置页并提示。</li>
+  <li><strong>新建作业</strong>：重置配置表单，光标落在年级输入框。</li>
+  <li><strong>导入项目文件</strong>：选 <code>.json</code> 上传（此前导出的项目文件），导入后自动刷新并打开；分层题数不符、审核状态无法识别等提醒逐条列出。</li>
+  <li>空态文案：还没有作业。</li>
+</ul>
+
+<h2>四、V2 教学配置与生成</h2>
+<h3>表单</h3>
+<ul>
+  <li>字段：年级、主题、学习目标（一行一条）、已学范围、禁用范围（可空）、五层题量、预计用时。</li>
+  <li>题量实时统计：显示「共 N 题（需 4–16 题）」，超出范围变红。</li>
+</ul>
+<h3>提交前自检（不合格不发请求）</h3>
+<ul>
+  <li>年级 ≤40 字、主题 ≤120 字；学习目标 1–8 条且每条 ≤120 字；已学范围 1–24 条；禁用范围 ≤24 条。</li>
+  <li>单层 0–12 题，总数 4–16 题；预计用时 5–60 分钟。</li>
+  <li>错误显示在对应字段下方，并把光标移到第一个错处；服务端返回的 <code>details.fields</code>（如 <code>questionCounts.diagnosis</code>、<code>objectives[0]</code>）也会被映射回表单同一位置。</li>
+</ul>
+<h3>生成</h3>
+<ul>
+  <li><strong>开始生成</strong>：首次自动建项目，然后提交生成任务（带 <code>baseVersion</code>），立即拿到任务号，不阻塞页面。</li>
+  <li><strong>任务面板</strong>：任务号、状态胶囊（排队中 / 生成中 / 已完成 / 失败 / 已取消 / 已过期）、每 0.5 秒刷新的已用秒数、取消按钮（结束后禁用）。</li>
+  <li><strong>每 1.5 秒轮询</strong>，到终态即停。完成 → 跳审阅页并报题数；取消 → 明确「题目未改动」；过期 → 说明项目被改动、本次结果作废并重载；失败 → 列出被拒字段。</li>
+  <li><strong>重复提交去重</strong>：同一项目已有任务在跑时提示「已有任务在跑，这次没有重复提交」。</li>
+  <li><strong>仅保存草稿</strong>：只建项目不出题；已有项目时该按钮隐藏，避免误建重复项目。</li>
+  <li>已有项目时主按钮变「按当前配置重新生成」，配置改动随生成一起生效。</li>
+</ul>
+
+<h2>五、V3 题目审阅</h2>
+<table>
+  <tr><th style="width:150px">区域 / 动作</th><th>具体表现</th></tr>
+  <tr><td>左侧清单</td><td>题号、所属分层、建议分钟、状态圆点（待审黄 / 已通过绿 / 需修改红，悬停显示文字）；当前题高亮。</td></tr>
+  <tr><td>右侧详情</td><td>题号、分层、审核状态、建议用时、题目版本号；「对应目标」按题目的目标序号反查教学配置原文；题干 / 答案 / 解析 / 支架提示四块。</td></tr>
+  <tr><td>通过</td><td>提交审核结果并带 <code>baseVersion</code>，成功后<strong>自动跳到下一道未通过的题</strong>，不用手动点。</td></tr>
+  <tr><td>需修改</td><td>可填一句原因（留档在 reviews 表），提交后该题标记为「需修改」。</td></tr>
+  <tr><td>编辑此题</td><td>题干、答案、解析、支架、用时就地变成输入框；本页校验非空与 1–30 分钟；保存走 <code>PATCH</code> + <code>baseVersion</code>，成功后该题退回待审；版本冲突时提示并刷新，<strong>已填内容不清空</strong>。</td></tr>
+  <tr><td>AI 帮我改</td><td>填修改意见 → 建改题任务 → 轮询 → 完成后拉取提案。</td></tr>
+  <tr><td>提案对照</td><td>原题与 AI 建议并排列出，只显示 AI 实际改动的字段，改动行左侧有蓝色标记；按钮「放弃这条建议 / 采用这条建议」。</td></tr>
+  <tr><td>采用 / 放弃</td><td>采用会把建议写回题目并退回待审；放弃只作废提案，题目不动。提案基于旧版本时提示「已作废」，绝不静默套用。</td></tr>
+  <tr><td>刷新策略</td><td>任何写操作成功后整页数据重载，但保留当前选中的题目。</td></tr>
+</table>
+
+<h2>六、V4 定稿与导出</h2>
+<ul>
+  <li><strong>统计</strong>：总题数、已通过、未通过三个数字。</li>
+  <li><strong>未全通过时</strong>：黄色提示列出未通过题号，每个题号是可点按钮，一点直接跳到该题；定稿按钮置灰。</li>
+  <li><strong>全部通过时</strong>：绿色提示「全部 N 道题已通过审核。」，定稿按钮可用。</li>
+  <li><strong>定稿</strong>：成功后按钮变「已定稿」并禁用；若期间题目被改动，服务端拒绝并返回未通过题号，页面翻成「还有 N 道题没通过：第 x、y 题」。</li>
+  <li><strong>三个导出</strong>：学生版（无答案）、教师版（含答案解析）、项目文件（可再导入）。取回后触发浏览器下载，文件名形如 <code>七年级_一元一次方程单元复习_学生版.md</code>（非法字符已替换）。导出即当刻快照。</li>
+  <li>假 Worker 时额外提示：当前是样例数据，导出文件头已标注，不可直接发给学生。</li>
+</ul>
+
+<h2>七、明确没做的（边界）</h2>
+<table>
+  <tr><th style="width:230px">项</th><th style="width:110px">状态</th><th>说明</th></tr>
+  <tr><td>登录、多用户、班级与权限</td><td><span class="tag t-none">无</span></td><td>v1 单教师单机，不做账号体系。</td></tr>
+  <tr><td>配置草稿自动保存</td><td><span class="tag t-none">无</span></td><td>不使用 localStorage；关掉页面，未提交的表单内容会丢。</td></tr>
+  <tr><td>撤销 / 回滚</td><td><span class="tag t-none">无</span></td><td>改错只能再改一次；审核记录有留档但不提供回滚按钮。</td></tr>
+  <tr><td>批量通过、题目重排、搜索筛选</td><td><span class="tag t-none">无</span></td><td>单题逐个审核，题号由系统按分层分配。</td></tr>
+  <tr><td>快捷键</td><td><span class="tag t-none">无</span></td><td>只有浏览器原生行为（表单回车提交）。</td></tr>
+  <tr><td>docx / PDF 直出</td><td><span class="tag t-none">无</span></td><td>现为 Markdown + JSON；需要 PDF 可用浏览器打印。</td></tr>
+  <tr><td>自动评分、答案正确性校验</td><td><span class="tag t-none">无</span></td><td>数学对不对只能靠教师看，这是设计选择而非遗漏。</td></tr>
+  <tr><td>真实模型生成</td><td><span class="tag t-note">未接</span></td><td>当前出题为固定样例（假 Worker），换主题仍出样例题；接 Worker 后自然替换。</td></tr>
+</table>
+
+<h2>八、这份清单的依据</h2>
+<ul>
+  <li>自动化测试 20 项全绿：后端 A1–A9 与前端 6 项（静态资源可取、无外部链接、每个错误码有中文提示、四视图与两条横幅存在、前端阈值与后端一致、导出带附件头与样例警示）。</li>
+  <li>浏览器实测路径：填表 → 生成 8 题 → 逐题通过 → 编辑一题 → 标「需修改」→ AI 建议对照 → 采用 → 全部通过 → 定稿 → 导出学生版 / 教师版。</li>
+  <li>异常路径实测：表单留空只标红不发请求；题量 3 题被拦；任务中途取消题目数不变；关闭服务后出现红条与「服务未连接」。</li>
+</ul>
+
+<footer>
+  文档随代码更新；功能以 <code>homework-studio/public/</code> 中的实际实现为准。
+</footer>
+
+</main>
+</body>
+</html>

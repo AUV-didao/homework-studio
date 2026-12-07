@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>作业证据工作台</title>
+  <link rel="stylesheet" href="/classroom.css">
+  <script src="/classroom.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4.5h10.5L20 9v10.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1ZM15 5v4h4M8 13l2 2 5-4M8 17h8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>作业证据工作台</h1><p class="brand-caption">课堂作业与学情</p></div></div>
+      <div class="top-end"><span class="demo-label">本机演示</span><div id="session" hidden><span id="identity"></span><button type="button" id="logout" class="secondary">退出</button></div></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="login" id="login-panel" aria-labelledby="login-title">
+      <div class="login-intro">
+        <p class="eyebrow">一元一次方程 · 虚构课堂</p>
+        <h2>看见每一次<br>作答的价值</h2>
+        <p>把学生作答、教师反馈和单元学情放在一起，让每次练习都有迹可查。</p>
+        <ol class="login-steps"><li>学生作答</li><li>教师反馈</li><li>单元学情</li></ol>
+      </div>
+      <div class="login-access"><h3 id="login-title">进入工作台</h3>
+        <p id="login-help">选择一个演示账号即可登录。</p>
+        <div id="demo-accounts" class="demo-accounts" aria-label="演示账号"></div>
+        <form id="login-form" hidden><label for="token">登录令牌</label><input id="token" type="password" required autocomplete="off" spellcheck="false" placeholder="粘贴登录令牌"><button type="submit">登录</button></form>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="workspace" hidden aria-label="工作区">
+      <div class="toolbar">
+        <div><label for="membership">当前班级</label><select id="membership"></select></div>
+        <button id="refresh" type="button" class="secondary">刷新数据</button>
+      </div>
+      <div id="teacher-view" hidden>
+        <div class="teacher-layout">
+          <aside class="sidebar">
+            <nav aria-label="教师工作区">
+              <p class="eyebrow">教师工作区</p>
+              <button type="button" data-screen="review" aria-controls="screen-review" aria-current="page"><span>01</span>作业讲评</button>
+              <button type="button" data-screen="assignments" aria-controls="screen-assignments"><span>02</span>出题与发布</button>
+              <button type="button" data-screen="progress" aria-controls="screen-progress"><span>03</span>学生作业情况</button>
+              <button type="button" data-screen="learning" aria-controls="screen-learning"><span>04</span>学情记录</button>
+              <button type="button" data-screen="standards" aria-controls="screen-standards"><span>05</span>学科知识</button>
+            </nav>
+          </aside>
+          <div class="stage">
+            <section id="screen-review" aria-labelledby="review-title">
+              <header class="page-heading"><h2 id="review-title" tabindex="-1">作业讲评</h2></header>
+              <div id="view-filters" class="filters" role="group" aria-label="查看范围">
+                <div id="knowledge-filter" hidden><label for="knowledge-select">单元</label><select id="knowledge-select"></select></div>
+                <div id="goal-filter"><label for="goal-select">作业观察目标</label><select id="goal-select"></select></div>
+                <div id="unit-filter"><span id="unit-filter-label" class="filter-label">作业观察目标</span><button type="button" id="unit-picker" aria-labelledby="unit-filter-label unit-picker" aria-haspopup="dialog" aria-controls="unit-dialog">选择单元</button></div>
+                <div id="student-filter"><label for="student-select">学生</label><select id="student-select"></select></div>
+              </div>
+              <section class="card" id="reinforcement-panel" hidden aria-labelledby="reinforcement-title"><h3 id="reinforcement-title" tabindex="-1">强化学习</h3><div id="reinforcement"></div></section>
+              <div class="review-layout">
+                <section class="card" id="queue-panel" aria-label="全班作业讲评"><div class="field"><label for="review-assignment">选择作业</label><select id="review-assignment" disabled></select></div><div id="queue"></div></section>
+                <section class="card" id="evidence-panel" hidden aria-labelledby="evidence-title"><h3 id="evidence-title" tabindex="-1">单题判断</h3><div id="evidence-editor"></div></section>
+              </div>
+            </section>
+            <section id="screen-assignments" aria-labelledby="assignments-title" hidden>
+              <header class="page-heading"><h2 id="assignments-title" tabindex="-1">出题与发布</h2></header>
+              <section class="card" id="platform-panel"><div id="overview"></div></section>
+            </section>
+            <section id="screen-learning" aria-labelledby="learning-title" hidden>
+              <header class="page-heading"><h2 id="learning-title" tabindex="-1">学情记录</h2></header>
+              <section class="card" id="learning-panel"><div id="learning"></div></section>
+            </section>
+            <section id="screen-progress" aria-labelledby="progress-title" hidden>
+              <header class="page-heading"><h2 id="progress-title" tabindex="-1">学生作业情况</h2></header>
+              <section class="card" id="progress-panel" aria-label="作业进度">
+                <div class="field progress-status-filter"><label for="progress-status">作答状态</label><select id="progress-status"><option value="all">全部</option><option value="pending">未作答</option><option value="submitted">已作答</option></select></div>
+                <div id="assignment-progress"></div>
+              </section>
+              <section class="card" id="assignment-panel" hidden aria-labelledby="assignment-title"><h3 id="assignment-title" tabindex="-1">作业详情</h3><div id="assignment"></div></section>
+            </section>
+            <section id="screen-standards" aria-labelledby="standards-title" hidden>
+              <header class="page-heading"><h2 id="standards-title" tabindex="-1">学科知识与学习目标</h2></header>
+              <section class="card unit-knowledge" aria-labelledby="unit-knowledge-title">
+                <h3 id="unit-knowledge-title">学科知识</h3>
+                <div id="unit-knowledge"></div>
+              </section>
+              <section class="card unit-knowledge" aria-labelledby="unit-objectives-title">
+                <h3 id="unit-objectives-title">学习目标</h3>
+                <div id="unit-objectives"></div>
+              </section>
+              <section class="card" id="standards-panel" aria-label="当前作业观察目标与判据">
+                <div id="goal-summary"></div>
+                <details id="rubric-disclosure" hidden>
+                  <summary>查看／修改判据</summary>
+                  <div id="standards"></div>
+                </details>
+                <div id="goal-create"></div>
+              </section>
+            </section>
+          </div>
+        </div>
+      </div>
+      <dialog id="unit-dialog" aria-labelledby="unit-dialog-title">
+        <h3 id="unit-dialog-title">选择单元</h3>
+        <p class="muted">所选单元用于查看学情和生成作业。全选可生成覆盖全部单元的综合考核试卷。</p>
+        <div class="actions"><button type="button" id="unit-all">全选</button><button type="button" id="unit-clear">清空</button><span id="unit-count" class="muted" aria-live="polite"></span></div>
+        <div id="unit-choices" class="unit-choices" role="group" aria-label="本班可选单元"></div>
+        <form method="dialog" class="actions unit-dialog-footer">
+          <button value="cancel">取消</button><button id="unit-apply" class="primary" value="apply">应用</button>
+        </form>
+      </dialog>
+      <dialog id="original-dialog" aria-labelledby="original-dialog-title">
+        <header class="original-toolbar"><h3 id="original-dialog-title">DOCX 原卷</h3><form method="dialog"><button>关闭</button></form></header>
+        <div id="original-paper" class="original-paper" aria-live="polite"></div>
+      </dialog>
+      <section id="student-view" hidden aria-labelledby="student-title">
+        <header class="page-heading"><p class="eyebrow">学生工作区</p><h2 id="student-title">我的作业</h2><p>完成老师发给你的题目，查看每轮作答、作业判断和教师反馈。</p></header>
+        <div id="student-assignments"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

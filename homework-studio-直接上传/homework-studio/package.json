@@ -1,0 +1,14 @@
+{
+  "name": "homework-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "分层作业系统：作业应用服务 + 教师工作台（单教师单机）",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

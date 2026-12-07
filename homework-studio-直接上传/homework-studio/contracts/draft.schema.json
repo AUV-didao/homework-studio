@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "homework-studio/draft.schema.json",
+  "title": "Worker 返回的作业草稿",
+  "type": "object",
+  "required": ["questions"],
+  "properties": {
+    "designNote": { "type": "string", "maxLength": 2000 },
+    "questions": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["tier", "stem", "answer", "solution", "minutes"],
+        "additionalProperties": true,
+        "properties": {
+          "tier": { "enum": ["diagnosis", "consolidation", "integration", "exploration", "recheck"] },
+          "stem": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "solution": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "scaffold": { "type": ["string", "null"], "maxLength": 500 },
+          "minutes": { "type": "integer", "minimum": 1, "maximum": 30 },
+          "objectiveIds": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    }
+  },
+  "description": "每一层的题数必须与请求中的 questionCounts 完全一致；seq 由服务层分配，Worker 不需要提供。任何字段不合格都整份拒收（任务记 failed / E_SCHEMA_INVALID），不写库。"
+}

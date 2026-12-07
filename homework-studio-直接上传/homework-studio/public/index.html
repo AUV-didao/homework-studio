@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师工作台 · 分层作业系统</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-main">
+    <h1>分层作业系统 · 教师工作台</h1>
+  </div>
+  <div class="topbar-meta">
+    <span id="workerMeta" class="meta-pill">连接中…</span>
+  </div>
+</header>
+
+<div id="offlineBanner" class="banner banner-error" hidden>
+  服务未启动或已断开。请在 homework-studio 目录运行 <code>node src/main.mjs</code>，然后刷新本页。
+</div>
+
+<div id="sampleBanner" class="banner banner-warn" hidden>
+  <strong>样例数据（假 Worker）：</strong>固定样例，非模型生成，<strong>不可直接发给学生</strong>。
+</div>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button role="tab" data-view="list" aria-selected="true">我的作业</button>
+  <button role="tab" data-view="config" aria-selected="false">新建 / 配置</button>
+  <button role="tab" data-view="review" aria-selected="false" disabled>题目审阅</button>
+  <button role="tab" data-view="finalize" aria-selected="false" disabled>定稿导出</button>
+</nav>
+
+<main>
+  <!-- V1 项目列表 -->
+  <section id="view-list" class="view active">
+    <div class="view-head">
+      <h2>我的作业</h2>
+      <div class="view-actions">
+        <button id="btnNew" class="btn btn-primary">新建作业</button>
+        <label class="btn btn-ghost file-btn">
+          导入项目文件
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </label>
+      </div>
+    </div>
+    <div id="projectList" class="project-list">
+      <div class="empty">
+        <p>还没有作业。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- V2 生成配置 -->
+  <section id="view-config" class="view">
+    <div class="view-head">
+      <h2>教学配置</h2>
+    </div>
+
+    <form id="configForm" class="card" novalidate>
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">年级 <em>*</em></span>
+          <input type="text" name="grade" placeholder="例：七年级" autocomplete="off">
+          <small class="err" data-for="grade"></small>
+        </label>
+        <label class="field">
+          <span class="label">主题 <em>*</em></span>
+          <input type="text" name="topic" placeholder="例：一元一次方程单元复习" autocomplete="off">
+          <small class="err" data-for="topic"></small>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="label">学习目标 <em>*</em>（一行一条）</span>
+        <textarea name="objectives" rows="3" placeholder="正确求解一元一次方程"></textarea>
+        <small class="err" data-for="objectives"></small>
+      </label>
+
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">已学范围 <em>*</em>（一行一条）</span>
+          <textarea name="learnedScope" rows="4" placeholder="等式的性质"></textarea>
+          <small class="err" data-for="learnedScope"></small>
+        </label>
+        <label class="field">
+          <span class="label">禁用范围（一行一条，可不填）</span>
+          <textarea name="forbiddenScope" rows="4" placeholder="二元一次方程组"></textarea>
+          <small class="err" data-for="forbiddenScope"></small>
+        </label>
+      </div>
+
+      <fieldset class="field counts">
+        <legend class="label">各层题量 <em>*</em>　<span id="countTotal" class="count-total">共 0 题（需 4–16 题）</span></legend>
+        <div class="counts-grid">
+          <label><span>诊断</span><input type="number" name="c_diagnosis" min="0" max="12" value="2"></label>
+          <label><span>巩固</span><input type="number" name="c_consolidation" min="0" max="12" value="2"></label>
+          <label><span>融通</span><input type="number" name="c_integration" min="0" max="12" value="2"></label>
+          <label><span>探究</span><input type="number" name="c_exploration" min="0" max="12" value="1"></label>
+          <label><span>复查</span><input type="number" name="c_recheck" min="0" max="12" value="1"></label>
+        </div>
+        <small class="err" data-for="questionCounts"></small>
+      </fieldset>
+
+      <label class="field field-inline">
+        <span class="label">预计用时（分钟） <em>*</em></span>
+        <input type="number" name="targetMinutes" min="5" max="60" value="25">
+        <small class="err" data-for="targetMinutes"></small>
+      </label>
+
+      <div id="configFormError" class="form-error" hidden></div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="btnGenerate">开始生成</button>
+        <button type="button" class="btn btn-ghost" id="btnSaveDraft">仅保存草稿</button>
+      </div>
+    </form>
+
+    <div id="jobPanel" class="card job-panel" hidden>
+      <h3>生成任务</h3>
+      <div class="job-line">
+        <span class="mono" id="jobId">—</span>
+        <span id="jobStatus" class="chip">排队中</span>
+        <span id="jobElapsed" class="muted">已用 0 秒</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCancelJob">取消任务</button>
+      </div>
+      <p id="jobHint" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- V3 题目审阅 -->
+  <section id="view-review" class="view">
+    <div class="view-head">
+      <h2 id="reviewTitle">题目审阅</h2>
+      <p class="view-note" id="reviewSummary"></p>
+    </div>
+    <div class="review-grid">
+      <aside class="qlist" id="questionList"></aside>
+      <section class="qpane" id="questionPane">
+        <div class="empty"><p>先从左侧选一道题。</p></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- V4 定稿导出 -->
+  <section id="view-finalize" class="view">
+    <div class="view-head">
+      <h2>定稿与导出</h2>
+    </div>
+    <div id="finalizeBody" class="card">
+      <div class="empty"><p>还没有可导出的作业。</p></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

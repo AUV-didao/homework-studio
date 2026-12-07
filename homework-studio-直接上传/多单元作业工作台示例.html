@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作业簿｜多单元工作台示例</title>
+<style>
+:root{color-scheme:light;--ink:#1d302b;--muted:#53655e;--line:#dde5df;--paper:#fbfaf5;--white:#fff;--brand:#164d40;--dark:#123e34;--pale:#e8f2eb;--amber:#f3d69f;--shadow:0 12px 32px #2948380c;font:15px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:disabled{opacity:.65;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #487a64;outline-offset:3px}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.3}h1{font-size:clamp(31px,5vw,43px);letter-spacing:.015em}h2{font-size:22px}h3{font-size:18px}svg{width:20px;height:20px;flex:none;vertical-align:middle}header{background:var(--white);border-bottom:1px solid var(--line)}.top{max-width:1400px;margin:auto;padding:14px clamp(14px,3vw,40px);display:flex;align-items:center;gap:20px;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;white-space:nowrap}.mark{width:38px;height:38px;border-radius:12px;background:var(--dark);color:#fff;display:grid;place-items:center}.switch{display:flex;gap:4px;background:#f1f4ef;border-radius:10px;padding:4px}.switch button{border:0;background:transparent;border-radius:7px;padding:6px 12px;color:var(--muted);white-space:nowrap}.switch button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #213c2722;color:var(--dark);font-weight:700}.top-note{color:var(--muted);font-size:14px}.shell{max-width:1400px;margin:auto;padding:30px clamp(14px,3vw,40px) 24px}.layout{display:grid;grid-template-columns:222px minmax(0,1fr);gap:24px}.units{background:#f1f3ea;border:1px solid #e1e6db;border-radius:16px;padding:14px;align-self:start}.eyebrow{font-size:14px;font-weight:700;letter-spacing:.13em;color:var(--muted)}.units h2{margin:5px 0 15px}.unit-list{display:grid;gap:6px}.unit{background:transparent;border:1px solid transparent;border-radius:9px;padding:9px;width:100%;text-align:left;display:flex;align-items:center;gap:8px;color:var(--ink)}.unit:hover{background:#fff9}.unit[aria-pressed=true]{background:#fff;border-color:#d7e4d8;color:var(--dark);font-weight:700}.unit svg{width:17px;height:17px}.unit .number{margin-left:auto;background:#e5ece1;border-radius:6px;padding:0 6px;flex:none;font-size:14px}.group{font-size:14px;color:var(--muted);margin:8px 0 0 9px}.unit-caption{border-top:1px solid #dce4d7;margin-top:16px;padding:12px 3px 0;font-size:14px;color:var(--muted)}.hero{position:relative;overflow:hidden;isolation:isolate;background:var(--dark);color:white;border-radius:18px;padding:26px 28px;min-height:172px;display:flex;flex-direction:column;justify-content:center}.hero .eyebrow{color:#b9d9c5;margin-bottom:9px}.hero p:last-of-type{color:#e2eee5;margin-top:8px}.hero-art{position:absolute;right:0;top:0;width:245px;height:100%;z-index:-1;opacity:.54;mask-image:linear-gradient(90deg,transparent,#000 35%)}.section-head{margin:25px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.section-head p{color:var(--muted);margin-top:4px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #cbdad0;background:white;color:var(--brand);border-radius:9px;padding:8px 13px;font-weight:650;text-decoration:none}.btn svg{width:17px;height:17px}.btn:hover{background:#f1f6f0}.primary{color:white;background:var(--brand);border-color:var(--brand)}.primary:hover{background:#236450}.plate{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.filters{padding:13px 15px;display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:grid;gap:5px;font-weight:650;min-width:0}.filters .field{flex:1 1 130px}.filters .search{flex:2 1 190px}.field input,.field select,.field textarea{width:100%;border:1px solid #c7d7cb;border-radius:8px;padding:8px 10px;background:#fdfefc;color:var(--ink);min-width:0}.field textarea{resize:vertical}.field small{font-weight:400;color:var(--muted);font-size:14px}.list-meta{border-top:1px solid var(--line);padding:10px 15px;color:var(--muted);font-size:14px}.table-head,.work-row{display:grid;grid-template-columns:minmax(135px,1.65fr) minmax(105px,1fr) minmax(85px,.75fr) minmax(72px,.7fr) auto;gap:10px;align-items:center;padding:11px 15px}.table-head{background:#f1f5ef;color:var(--muted);font-weight:700;font-size:14px}.work-row{border-bottom:1px solid #e9eee8;overflow-wrap:anywhere}.work-row:last-child{border:0}.work-title{font-weight:750}.sub{display:block;color:var(--muted);font-size:14px}.badge{display:inline-block;border-radius:999px;background:#edf0e9;color:#455853;padding:3px 9px;font-size:14px;font-weight:650;white-space:nowrap}.badge.is-live{background:#dfefe3;color:#215a40}.empty{padding:27px 16px;text-align:center}.empty p{color:var(--muted);margin:6px 0 12px}.demo-note{margin-top:18px;padding:11px 14px;border:1px solid #eadaaf;border-radius:10px;background:#fff6e2;color:#664919;font-size:14px}.student{max-width:920px;margin:0 auto}.student .plate{padding:18px;margin-top:12px}.student h2{overflow-wrap:anywhere}.paper-top{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}.student .field+.field{margin-top:12px}.assignment-meta{color:var(--muted);font-size:14px}.student ol{padding-left:1.55em;overflow-wrap:anywhere}.student li+li{margin-top:7px}.student .actions{margin-top:12px}.feedback{margin-top:10px;color:var(--muted);font-size:14px}.actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.actions label{margin-right:auto}dialog{color:var(--ink);background:white;border:1px solid var(--line);border-radius:17px;width:min(570px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;box-shadow:0 20px 80px #051d1a33}dialog::backdrop{background:#112b24a0}dialog form{padding:20px}.dialog-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px}.dialog-head button{padding:5px 9px}.form-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}.form-grid .wide{grid-column:1/-1}.dialog-note{margin:12px 0;color:var(--muted);font-size:14px}.toast{position:fixed;z-index:5;bottom:15px;left:50%;transform:translateX(-50%);background:#123e34;color:#fff;box-shadow:0 4px 18px #0c302634;border-radius:10px;padding:10px 14px;max-width:calc(100% - 24px);width:max-content}.foot{color:var(--muted);font-size:14px;margin-top:15px}
+@media(max-width:1080px){.layout{grid-template-columns:185px minmax(0,1fr);gap:14px}}
+@media(max-width:960px){.table-head{display:none}.work-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.work-row .cell{grid-column:1}.work-row .cell:first-child{grid-row:1}.work-row .cell:nth-child(4){display:none}.row-action{grid-column:2;grid-row:1/4}}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.shell{padding-top:16px}.unit-list{display:flex;flex-wrap:wrap;gap:6px}.unit{width:auto;background:#f8f9f3;padding:5px 8px}.group,.unit-caption,.top-note{display:none}.units h2{margin:2px 0 9px;font-size:18px}.units{padding:10px}.hero{min-height:140px;padding:17px}.hero-art{opacity:.28}.section-head{margin-top:17px}.switch button{padding:5px 7px}.top{gap:8px}.brand{gap:6px;font-size:18px}.mark{width:33px;height:33px}}
+@media(max-width:390px){.filters .field{flex-basis:110px}.filters .search{flex-basis:100%}.student .plate{padding:12px}}
+.editor-actions [value=save]{order:1}@media(min-width:961px){.table-head,.work-row{grid-template-columns:minmax(135px,1.65fr) minmax(105px,1fr) minmax(85px,.75fr) minmax(72px,.7fr) 66px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><span class="mark"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4m-4 4h4m-4 4h3"/></svg></span>作业簿</div>
+  <div class="switch" role="group" aria-label="切换体验角色"><button id="teacherTab" type="button" aria-pressed="true">教师端</button><button id="studentTab" type="button" aria-pressed="false">学生端预览</button></div>
+  <p class="top-note">交互示例 · 数学</p>
+</div></header>
+<main class="shell">
+  <div id="teacherView" class="layout">
+    <nav class="units" aria-label="数学单元目录"><p class="eyebrow">学科 · 数学</p><h2>单元目录</h2><div id="unitLinks" class="unit-list"></div><p class="unit-caption">按单元积累作业。点击单元切换，或在下方组合筛选。</p></nav>
+    <div>
+      <section class="hero" aria-labelledby="teacherTitle"><svg class="hero-art" viewBox="0 0 245 172" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true"><defs><pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M0 23V0H23" stroke="#e9f3df" stroke-opacity=".18"/></pattern></defs><path d="M0 0h245v172H0z" fill="url(#grid)"/><path d="M40 140c38 0 70-116 109-116 34 0 42 75 90 75" stroke="#c1e4bc" stroke-width="2"/><path d="M80 155l107-108 47 108z" stroke="#e4c88e" stroke-dasharray="4 5"/><circle cx="149" cy="24" r="5" fill="#f3d69f"/><circle cx="239" cy="99" r="5" fill="#c1e4bc"/></svg><p class="eyebrow">教师工作台 / 01</p><h1 id="teacherTitle">我的作业</h1><p>选单元、找旧作业，或从一份新草稿开始。</p></section>
+      <section aria-labelledby="workTitle"><div class="section-head"><div><h2 id="workTitle">作业列表</h2><p>草稿和已布置的版本分别保存。</p></div><button id="newBtn" class="btn primary" type="button"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4v12M4 10h12"/></svg>新建作业</button></div>
+      <div class="plate"><div class="filters">
+        <label class="field search">标题搜索<input id="query" type="search" placeholder="例如：读图" maxlength="45"></label>
+        <label class="field">年级<select id="gradeFilter"><option value="">全部年级</option><option value="7">七年级</option><option value="8">八年级</option></select></label>
+        <label class="field">状态<select id="statusFilter"><option value="">全部状态</option><option value="draft">草稿</option><option value="live">已布置</option></select></label>
+        <button id="clearBtn" class="btn" type="button">清空筛选</button>
+      </div><div id="listMeta" class="list-meta" role="status"></div>
+      <div class="table-head" aria-hidden="true"><span>作业标题</span><span>单元</span><span>状态</span><span>最近修改</span><span>操作</span></div><div id="workList"></div></div></section>
+    </div>
+  </div>
+  <section id="studentView" class="student" hidden aria-labelledby="studentTitle">
+    <div class="hero"><p class="eyebrow">学生端 / 02</p><h1 id="studentTitle">收到的作业</h1><p>以体验学生身份查看。教师未布置的草稿不会出现在这里。</p></div>
+    <div class="plate"><label class="field" for="assignmentPick">选择作业（含历史版本）<select id="assignmentPick"></select></label><p id="studentEmpty" class="feedback" hidden>还没有已布置的作业。</p></div>
+    <article class="plate" id="paper" hidden>
+      <div class="paper-top"><div><h2 id="paperTitle"></h2><p class="assignment-meta" id="paperMeta"></p></div><span class="badge is-live" id="paperStatus"></span></div>
+      <ol id="paperTasks"></ol>
+      <label class="field" for="studentAnswer">我的作答<textarea id="studentAnswer" rows="4" maxlength="3000" placeholder="写下题号和你的作答步骤"></textarea></label>
+      <p class="feedback" id="answerState" aria-live="polite"></p>
+      <div class="actions"><button id="saveAnswer" type="button" class="btn">保存学生草稿</button><button id="submitAnswer" type="button" class="btn primary">模拟提交</button></div>
+    </article>
+  </section>
+  <aside class="demo-note" id="storageNote">示例数据仅保存在当前浏览器，不连接后台、SQLite 或 AI；请勿输入真实学生信息。</aside>
+  <p class="foot">建议走查：筛出一个单元 → 编辑已布置作业并保存草稿 → 到学生端查看，原发布版保持不变。</p>
+</main>
+<dialog id="editor" aria-labelledby="dialogTitle"><form id="editorForm">
+  <div class="dialog-head"><h2 id="dialogTitle">新建作业</h2><button id="closeEditor" type="button" class="btn" aria-label="关闭编辑">关闭</button></div>
+  <div class="form-grid">
+    <label class="field">所属单元<select id="editUnit" required></select></label>
+    <label class="field">建议用时（分钟）<input id="editMinutes" type="number" min="5" max="60" required value="15"></label>
+    <label class="field wide">作业标题<input id="editTitle" required maxlength="48" placeholder="例如：一次函数读图练习"></label>
+    <label class="field wide">学生版题目<textarea id="editTasks" rows="5" required maxlength="1200" placeholder="例如：画出 y = 2x + 1 的图像。"></textarea><small>每行一题。示例仅预览题面，不做真实审题。</small></label>
+  </div>
+  <p id="dialogNote" class="dialog-note"></p>
+  <div class="actions editor-actions"><button class="btn primary" type="submit" value="save">保存草稿</button><button class="btn" type="submit" value="publish">模拟布置</button></div>
+</form></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const unitData=[{id:'eq',grade:'7',name:'一元一次方程'},{id:'geo',grade:'7',name:'相交线与平行线'},{id:'func',grade:'8',name:'一次函数'}];
+const gradeName={'7':'七年级','8':'八年级'};
+const unitName=id=>unitData.find(u=>u.id===id)?.name||'未归类';
+const unitGrade=id=>unitData.find(u=>u.id===id)?.grade||'';
+const now=()=>new Date().toISOString();
+const seed=[
+ ['f1','func','一次函数读图练习',15,['已知一次函数 y = 2x + 1。列出 x 为 −1、0、1 时的函数值，并在坐标纸上描点。','从图像上描述：x 增大时，y 如何变化？'],true],
+ ['e1','eq','一元一次方程 · 分步练习',18,['解方程 3x + 5 = 20，并写出移项步骤。','把解代回原方程检验。'],true],
+ ['g1','geo','平行线的判定',15,['画出两条直线被第三条直线所截的图形，标出一对同位角。'],false],
+ ['f2','func','周末练习 · 变化关系',20,['某店收取 4 元服务费和每页 2 元打印费。写出总价 y 与页数 x 的关系。'],false],
+ ['e2','eq','生活中的等量关系',15,['小明买 3 本同价笔记本和一支 4 元的笔，共付 19 元。用方程求一本笔记本的价格。'],false],
+ ['g2','geo','相交线 · 课后小练',10,['两条直线相交，其中一个角是 65°。求它的对顶角和邻补角，并写出依据。'],true]
+];
+const key='homework-unit-showcase.v1';
+function initial(){return {works:seed.map(([id,unit,title,minutes,tasks,live],i)=>({id,unit,title,minutes,tasks,updated:new Date(Date.now()-i*86400000).toISOString(),versions:live?[{version:1,unit,title,minutes,tasks:[...tasks]}]:[]})),answers:{}}}
+let model=initial(),storage=true;
+try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed.works)||!parsed.answers)throw Error('bad data');model=parsed} localStorage.setItem(key,JSON.stringify(model))}catch{storage=false}
+function showStorage(){if(!storage)$('storageNote').textContent='当前浏览器无法使用本地存储，本次操作只保留在页面内，刷新会清空。请勿输入真实学生信息。'}
+function persist(){if(storage){try{localStorage.setItem(key,JSON.stringify(model))}catch{storage=false;showStorage()}}return storage?'已保存到当前浏览器':'本次页面已记录，无法长期保存'}
+let filters={unit:'',grade:'',status:'',query:''};
+let currentId=null,toastTimer,studentKey='';
+const shortDate=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric'});
+const svg='<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3.5" width="12" height="11" rx="2"/><path d="M6.5 7.5h5m-5 3h5"/></svg>';
+const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function flash(message){const e=$('toast');e.textContent=message;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3500)}
+function navUnit(id,name){const pressed=filters.unit===id,count=model.works.filter(w=>id===''?(!filters.grade||unitGrade(w.unit)===filters.grade):w.unit===id).length;return `<button type="button" class="unit" data-unit="${id}" aria-pressed="${pressed}">${svg}<span>${name}</span><span class="number">${count}</span></button>`}
+function drawUnits(){let html=navUnit('','全部单元');for(const grade of ['7','8']){if(filters.grade&&filters.grade!==grade)continue;html+=`<p class="group">${gradeName[grade]}</p>`;html+=unitData.filter(u=>u.grade===grade).map(u=>navUnit(u.id,u.name)).join('')} $('unitLinks').innerHTML=html}
+function draftDiff(w){const v=w.versions.at(-1);return v&&(w.title!==v.title||w.minutes!==v.minutes||w.tasks.join('\n')!==v.tasks.join('\n'))}
+function drawWorks(){const query=filters.query.trim().toLowerCase();const visible=model.works.filter(w=>(!filters.unit||filters.unit===w.unit)&&(!filters.grade||filters.grade===unitGrade(w.unit))&&(!filters.status||(w.versions.length?'live':'draft')===filters.status)&&(!query||w.title.toLowerCase().includes(query))).sort((a,b)=>b.updated.localeCompare(a.updated));$('listMeta').textContent=`${filters.unit?unitName(filters.unit):'全部单元'}${filters.grade?' · '+gradeName[filters.grade]:''} · 找到 ${visible.length} 份作业`;
+ $('workList').innerHTML=visible.length?visible.map(w=>`<div class="work-row"><div class="cell"><div class="work-title">${escape(w.title)}</div><span class="sub">${w.tasks.length} 题 · ${w.minutes} 分钟</span></div><div class="cell">${unitName(w.unit)}<span class="sub">${gradeName[unitGrade(w.unit)]||''}</span></div><div class="cell"><span class="badge${w.versions.length?' is-live':''}">${w.versions.length?'已布置':'草稿'}</span>${draftDiff(w)?'<span class="sub">有未发布修改</span>':''}</div><time class="cell" datetime="${escape(w.updated)}">${shortDate.format(new Date(w.updated))}</time><button class="btn row-action" type="button" data-edit="${escape(w.id)}" aria-label="编辑：${escape(w.title)}">编辑</button></div>`).join(''):'<div class="empty"><h3>没有符合条件的作业</h3><p>换一个关键词，或清空筛选再试。</p><button type="button" class="btn" data-clear>清空筛选</button></div>'}
+function drawTeacher(){drawUnits();drawWorks()}
+function clearFilters(){filters={unit:'',grade:'',status:'',query:''};for(const id of ['gradeFilter','statusFilter','query'])$(id).value='';drawTeacher()}
+function openEditor(id){const w=model.works.find(x=>x.id===id);currentId=w?.id||null;$('dialogTitle').textContent=w?'编辑作业草稿':'新建作业';$('editUnit').innerHTML='<option value="">请选择单元</option>'+unitData.map(u=>`<option value="${u.id}">${gradeName[u.grade]} · ${u.name}</option>`).join('');$('editUnit').value=w?.unit||filters.unit;$('editUnit').disabled=Boolean(w?.versions.length);$('editMinutes').value=w?.minutes||15;$('editTitle').value=w?.title||'';$('editTasks').value=w?.tasks.join('\n')||'';$('editTitle').setCustomValidity('');$('editTasks').setCustomValidity('');$('dialogNote').textContent=w?.versions.length?`最近布置的是第 ${w.versions.length} 版。保存草稿不改动旧版；布置有修改的内容会新增版本。`:'保存草稿仅教师端可见；模拟布置后可在学生端体验。';$('editor').showModal();(w||filters.unit?$('editTitle'):$('editUnit')).focus()}
+function uniqueId(){return globalThis.crypto?.randomUUID?.()||`demo-${Date.now()}-${Math.random().toString(36).slice(2)}`}
+$('editorForm').addEventListener('submit',event=>{event.preventDefault();const title=$('editTitle').value.trim(),tasks=$('editTasks').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!title){$('editTitle').setCustomValidity('请填写作业标题');$('editTitle').reportValidity();return}if(!tasks.length){$('editTasks').setCustomValidity('请至少填写一道题');$('editTasks').reportValidity();return}
+ const old=model.works.find(w=>w.id===currentId),unit=$('editUnit').value,minutes=Number($('editMinutes').value),publish=event.submitter?.value==='publish';if(!unitData.some(u=>u.id===unit))return;
+ const w={id:old?.id||uniqueId(),unit,title,tasks,minutes,updated:now(),versions:[...(old?.versions||[])]};const newVersion=publish&&(!w.versions.length||draftDiff(w));if(newVersion)w.versions.push({version:w.versions.length+1,unit,title,minutes,tasks:[...tasks]});
+ if(old)model.works[model.works.indexOf(old)]=w;else model.works.push(w);const note=persist();$('editor').close();if(!old){clearFilters();filters.unit=unit}drawTeacher();([...$('workList').querySelectorAll('[data-edit]')].find(b=>b.dataset.edit===w.id)||$('query')).focus();flash(`${publish?(newVersion?`已模拟布置第 ${w.versions.length} 版`:'内容未改，沿用已布置版本'):'教师草稿已保存'} · ${note}`)
+});
+for(const id of ['editTitle','editTasks'])$(id).addEventListener('input',event=>event.target.setCustomValidity(''));
+$('closeEditor').onclick=()=>$('editor').close();$('newBtn').onclick=()=>openEditor(null);$('clearBtn').onclick=clearFilters;
+$('gradeFilter').onchange=e=>{filters.grade=e.target.value;if(filters.grade&&unitGrade(filters.unit)!==filters.grade)filters.unit='';drawTeacher()};
+$('statusFilter').onchange=e=>{filters.status=e.target.value;drawWorks()};$('query').oninput=e=>{filters.query=e.target.value;drawWorks()};
+$('unitLinks').onclick=e=>{const b=e.target.closest('[data-unit]');if(b){filters.unit=b.dataset.unit;drawTeacher();$('unitLinks').querySelector('[aria-pressed="true"]').focus()}};
+$('workList').onclick=e=>{const b=e.target.closest('[data-edit]');if(b)openEditor(b.dataset.edit);if(e.target.closest('[data-clear]')){clearFilters();$('query').focus()}};
+function studentChoices(){return [...model.works].sort((a,b)=>b.updated.localeCompare(a.updated)).flatMap(w=>[...w.versions].reverse().map(v=>({key:`${w.id}:${v.version}`,v,closed:v.version<w.versions.length})))}
+function drawStudent(){const choices=studentChoices();if(!choices.some(c=>c.key===studentKey))studentKey=choices[0]?.key||'';$('assignmentPick').replaceChildren(...choices.map(({key,v,closed})=>new Option(`${v.title} · 第 ${v.version} 版${closed?'（历史）':''}`,key)));$('assignmentPick').disabled=!choices.length;$('assignmentPick').value=studentKey;drawPaper()}
+function drawPaper(){const pick=studentChoices().find(c=>c.key===studentKey);$('paper').hidden=!pick;$('studentEmpty').hidden=Boolean(pick);if(!pick)return;const {v,closed}=pick,answer=model.answers[studentKey];$('paperTitle').textContent=v.title;$('paperMeta').textContent=`${gradeName[unitGrade(v.unit)]} · ${unitName(v.unit)} · ${v.minutes} 分钟 · 第 ${v.version} 版`;$('paperTasks').replaceChildren(...v.tasks.map(task=>{const li=document.createElement('li');li.textContent=task;return li}));$('studentAnswer').value=answer?.text||'';const locked=closed||Boolean(answer?.receipt);$('studentAnswer').readOnly=locked;$('saveAnswer').disabled=locked;$('submitAnswer').disabled=locked;$('paperStatus').textContent=answer?.receipt?'已提交':closed?'历史版本':'待提交';$('answerState').textContent=answer?.receipt?`模拟回执：${answer.receipt}。这份答案已锁定。`:closed?'教师已布置新版，此版仅供回看。':answer?'已记下学生草稿，可以继续编辑。':'尚无保存的学生草稿。'}
+function saveStudent(submit){const current=model.answers[studentKey],text=$('studentAnswer').value;if(!studentKey||$('studentAnswer').readOnly||current?.receipt)return;if(submit&&!text.trim()){flash('请先填写作答，再模拟提交');$('studentAnswer').focus();return}model.answers[studentKey]={text,receipt:submit?`DEMO-${uniqueId().slice(-8).toUpperCase()}`:null};const note=persist();drawPaper();flash(`${submit?'模拟提交成功':'学生草稿已保存'} · ${note}`)}
+function allowLeaveAnswer(){const input=$('studentAnswer');return $('studentView').hidden||$('paper').hidden||input.readOnly||input.value===(model.answers[studentKey]?.text||'')||window.confirm('这份作答有未保存的修改。要放弃修改并离开吗？')}
+$('studentAnswer').oninput=e=>{$('answerState').textContent=e.target.value===(model.answers[studentKey]?.text||'')?'没有未保存修改。':'有未保存修改。'};
+$('assignmentPick').onchange=e=>{if(!allowLeaveAnswer()){e.target.value=studentKey;return}studentKey=e.target.value;drawPaper()};
+$('saveAnswer').onclick=()=>saveStudent(false);$('submitAnswer').onclick=()=>saveStudent(true);
+function switchRole(student){if(!student&&!allowLeaveAnswer())return;$('studentTab').setAttribute('aria-pressed',student);$('teacherTab').setAttribute('aria-pressed',!student);$('teacherView').hidden=student;$('studentView').hidden=!student;if(student)drawStudent()}
+$('teacherTab').onclick=()=>{if(!$('studentView').hidden)switchRole(false)};$('studentTab').onclick=()=>{if($('studentView').hidden)switchRole(true)};
+showStorage();drawTeacher();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "homework-studio/project.schema.json",
+  "title": "教学配置 / 项目",
+  "type": "object",
+  "required": ["grade", "topic", "objectives", "learnedScope", "questionCounts", "targetMinutes"],
+  "additionalProperties": false,
+  "properties": {
+    "grade": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+    },
+    "learnedScope": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+    },
+    "forbiddenScope": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+    },
+    "questionCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["diagnosis", "consolidation", "integration", "exploration", "recheck"],
+      "properties": {
+        "diagnosis": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "consolidation": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "integration": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "exploration": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "recheck": { "type": "integer", "minimum": 0, "maximum": 12 }
+      }
+    },
+    "targetMinutes": { "type": "integer", "minimum": 5, "maximum": 60 }
+  },
+  "description": "五层题量合计须在 4–16 题之间；此约束由 src/validate.mjs 强制执行。"
+}

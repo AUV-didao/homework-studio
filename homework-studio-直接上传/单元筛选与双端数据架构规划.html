@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分层作业系统｜单元筛选、双端数据与架构规划</title>
+<style>
+:root{color-scheme:light;--ink:#172a32;--sub:#435861;--page:#edf3f2;--card:#fff;--line:#c8dbd6;--deep:#123f39;--accent:#0b5b50;--soft:#e6f3ee;--warn:#674200;--warn-bg:#fff3db}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.7 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow-wrap:anywhere}.wrap{width:min(100%,1120px);margin:auto;padding:0 clamp(12px,3vw,32px)}header{background:var(--deep);color:white;padding:32px 0 24px;border-bottom:5px solid #75c7ac}header p{color:#d7efe7}h1,h2,h3{line-height:1.35}h1{font-size:clamp(26px,5vw,40px);margin:.2em 0 .45em}h2{font-size:clamp(21px,4vw,28px);margin:0 0 12px}h3{font-size:19px;margin:16px 0 6px}p{margin:0 0 10px}p:last-child{margin-bottom:0}ul,ol{padding-left:1.4em;margin:6px 0 12px}li+li{margin-top:5px}section{background:white;border:1px solid var(--line);border-radius:12px;padding:clamp(13px,3vw,26px);margin-bottom:16px;scroll-margin-top:12px}nav{display:flex;gap:6px 16px;flex-wrap:wrap;padding:14px 0;font-size:15px}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible{outline:2px solid #8e5700;outline-offset:3px}.meta,.fine,code{font-size:14px}.fine{color:var(--sub)}code{background:#edf3f5;border-radius:4px;padding:0 .2em}.lead{font-size:18px;max-width:49em}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.card,.callout,.warning{border:1px solid var(--line);border-radius:8px;padding:12px}.card{background:#f8fbfa}.card h3{margin-top:0}.callout{background:var(--soft);border-left:4px solid var(--accent);margin:10px 0}.warning{background:var(--warn-bg);color:var(--warn);margin:10px 0}.flow{font-weight:700;color:var(--accent);margin:10px 0}.table-wrap{max-width:100%;overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--line)}th{background:var(--soft)}main{padding-bottom:25px}.skip{position:absolute;top:0;left:-999px;padding:6px;background:white}.skip:focus{left:6px}
+@media(max-width:670px){.grid{grid-template-columns:1fr}th,td{padding:6px 5px}}
+@page{margin:14mm}
+@media print{body,header,section{background:white;color:#111}header{padding:0 0 10px;border-bottom:1px solid #666}header p{color:#222}.wrap{width:100%;padding:0}nav,.skip{display:none}section{border:0;border-radius:0;padding:10px 0;margin:0}h2,h3{break-after:avoid}tr,.callout,.warning,.card{break-inside:avoid}.table-wrap{overflow:visible}thead{display:table-header-group}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="wrap">
+<p class="meta">架构规划草案 · 不代表已实现</p>
+<h1>单元筛选、双端数据与架构规划</h1>
+<p class="lead">一个学科、多个单元；教师和学生各有入口，用同一套作业数据，通过权限分开查看和操作。</p>
+</div></header>
+<div class="wrap">
+<nav aria-label="规划目录"><a href="#scope">01 范围</a><a href="#filter">02 单元与筛选</a><a href="#architecture">03 整体架构</a><a href="#schema">04 数据表</a><a href="#lifecycle">05 保存与版本</a><a href="#api">06 接口与权限</a><a href="#operations">07 部署与备份</a><a href="#migration">08 迁移与验收</a></nav>
+<main id="main">
+<section id="scope">
+<h2>01｜范围：单元是目录，不是试用次数</h2>
+<p><b>产品目标：</b>老师长期积累作业，能按单元找到、修改或复用；学生能收到老师布置的作业，在线时可保存、提交和查看反馈。<b>首版只启用一个学科，支持多个单元，每个单元可有多份作业。</b>一次试用可以只上一节课，不限产品只支持一个单元。一个作业先归属一个主单元；不做跨学科、跨单元组卷，也不要求把所有教材一次录完。</p>
+<div class="grid">
+<div class="card"><h3>现在已有</h3><p>SQLite 已保存教师的项目、题目、生成任务、改题建议、审核记录、资料引用。项目里的年级和主题是填写的文本，不是单元目录。项目列表有状态过滤，没有按单元查询。当前学生只拿导出文件，没有作答入口或答卷库。</p></div>
+<div class="card"><h3>这次补的规划</h3><p>教师可维护单元目录、筛作业、继续草稿、发布和归档；发布后保留当时的版本。纸笔阶段记录回收汇总；在线阶段才保存每位学生的答卷与反馈。两阶段共用目录和发布版本，不需要换一套系统。</p></div>
+</div>
+</section>
+<section id="filter">
+<h2>02｜单元选择和筛选怎么用</h2>
+<p class="flow">教师：进「我的作业」→ 选年级 → 选单元 → 看该单元的作业 → 新建 / 继续 / 复制</p>
+<div class="table-wrap" role="region" aria-label="筛选功能" tabindex="0"><table>
+<thead><tr><th scope="col">位置</th><th scope="col">教师或学生能做什么</th><th scope="col">明确规则</th></tr></thead>
+<tbody>
+<tr><td>教师 · 单元目录</td><td>按年级分组查看、添加、改名、排序、停用单元；可选填册别/学期、学习范围与禁用范围。学科固定，不放学科切换器。</td><td>每个单元有稳定 ID，不用单元名称做关联；同年级同册同名不重复。停用不删除作业；原单元仍可从历史筛出，不允许新建作业到停用目录。</td></tr>
+<tr><td>教师 · 我的作业</td><td>筛年级、单元、草稿/已定稿/已布置/已归档；可用关键词查作业标题。默认全部单元、最近修改在前，支持清空筛选、返回保留条件和「未归类」。</td><td>先按年级限制单元选项，切换年级时清掉不兼容单元；单元和其他条件组合过滤。查询在服务端，先过滤再分页。筛选不改变或删除数据。</td></tr>
+<tr><td>教师 · 开始新建</td><td>先选目录里的单元，再填作业标题、目标、用时；从某单元新建默认带入该单元。可选带入单元范围，之后按本次作业修改。</td><td>单元名与作业名不同，例如单元「一次函数」下有「读图练习」「周末复习」。范围复制进草稿，改目录不会改旧草稿。把未发布草稿换到别的单元时重新核对教学范围和已有题，不静默继承通过状态；已布置的另建一份。</td></tr>
+<tr><td>学生 · 本次作业 / 我的作业</td><td>纸笔版看标题和单元。在线首版凭私发作业码看本次作业及反馈；有了跨作业身份后才提供「我的作业」，按单元、待交/已交/已反馈筛选。</td><td>学生不是从全校单元目录里选作业；可看范围来自教师的分发。不靠浏览器筛选实现权限，不借这个入口访问其他学生的作业。</td></tr>
+</tbody></table></div>
+<p class="fine">示例：同一数学学科下，九年级的「二次函数」和「相似」是两个单元。选「相似＋已布置」，只看相似单元的已布置作业；切回「全部单元」仍能找到刚才那一份。例名仅用于说明，不是首批目录承诺。</p>
+</section>
+<section id="architecture">
+<h2>03｜整体架构：两个入口，一个作业服务</h2>
+<p class="flow">教师网页 ─→ 教师接口 ┐<br>学生网页 ─→ 学生接口 ┴→ 作业应用服务 → SQLite</p>
+<p class="flow">作业应用服务 → 本地 Connector → Vika Core / Router → 作业 Worker → OV 教学资料 / DeepSeek 生成 → 教师待审草稿</p>
+<div class="grid">
+<div class="card"><h3>保留什么</h3><p>继续用现有 Node 作业服务和 SQLite。教师网页与未来学生网页同一个服务部署、入口分开。复用现有生成任务、审核、建议对照、导出等逻辑；大体遵守界面 → HTTP → 业务 → 存储的依赖方向。</p></div>
+<div class="card"><h3>新增什么</h3><p>在作业服务内分成目录、教师组卷与审核、发布与分发、学生作答与反馈四个模块。每个模块有自己的读写规则，但共享一份业务数据库。学生网页和教师网页都不直连数据库，不另存第二份需要同步的作业。</p></div>
+</div>
+<p>AI 链路保持原定分工：Router 派单、Worker 执行、OV 给教学资料、DeepSeek 出草稿。作业状态以业务库为准。AI 只收学科/单元、教学范围、组卷要求和必要教学资料；不读学生答卷、名单、密码或作业码。真实链路仍待接入，不阻碍手工组卷、发布与验收。</p>
+<div class="callout"><b>为什么不一开始分两套数据库？</b>发布版本、学生答卷和教师反馈必须对得上。首期同库可以在一次写入里保持一致，备份也只需恢复一套；数据是否能看由服务端权限决定，而不是靠数据库摆放位置。以后实测到较多班级并发写入或有明确的学校部署要求，再评估迁移 PostgreSQL，不预先搭微服务。</div>
+</section>
+<section id="schema">
+<h2>04｜数据库规划：要存哪些表，怎么连起来</h2>
+<p class="flow">学科 → 多个单元 → 每个单元下多份作业草稿 → 每份草稿可用于多次布置 → 每次布置可有多个发布版本。<br>一个发布版本可发给多位学生；每位收件人在该版本下最多交一份答卷，答卷下再存逐题答案与教师反馈。</p>
+<p>以下是规划名和主要字段，不是现有建表 SQL。发布版本是当时的题目、路线和规则的冻结副本；学生答卷永远指向收到的这一版。</p>
+<div class="table-wrap" role="region" aria-label="数据库表规划" tabindex="0"><table>
+<thead><tr><th scope="col">阶段 / 表</th><th scope="col">核心字段与关系</th><th scope="col">存储边界</th></tr></thead>
+<tbody>
+<tr><td>基础 · <code>subjects</code>、<code>units</code></td><td>学科 ID/名称；单元 ID、学科 ID、规范年级、册别、名称、顺序、启停、可选默认范围。</td><td>只配置一条启用学科；后台保留学科关系，首版不做多学科界面。单元停用后保留历史。</td></tr>
+<tr><td>教师 · <code>projects</code>、<code>questions</code>、<code>project_sections</code></td><td>扩展现有项目：单元 ID、标题、版本、状态与更新时间；现有题目归属项目；新增编排区块（共同题、分步、应用、挑战、复查），题目关联区块和区块内顺序。</td><td>备课草稿可保存、复制、归档；保留教师答案与解析。未归类旧项目可编辑，不能正式发布；正式新建必须选有效单元。</td></tr>
+<tr><td>教师 · <code>jobs</code>、<code>proposals</code>、<code>reviews</code>、<code>context_refs</code></td><td>复用现有生成任务、改题建议、审核记录和来源；后续补审核所对应题目版本。</td><td>这些记录只供教师看。发布前检查实际要发布的题均是已审版本；改题退回待审。</td></tr>
+<tr><td>发布 · <code>assignments</code>、<code>assignment_versions</code></td><td>布置 ID、项目 ID；版本 ID、版本号、发布时间、截止规则、纸笔/在线方式、单元 ID 和当时显示名；单独保存学生版快照和教师版答案快照。快照中题目有版本内稳定编号，与卷面题号区分。</td><td>业务字段可标记关闭或替换版本，快照题目和规则一经发布不就地改。学生接口只读学生版快照，教师版不能通过学生接口取。</td></tr>
+<tr><td>纸笔回收 · <code>paper_review_summaries</code></td><td>关联发布版本；应交、已收、各路线数量、观察项样本数与错误数、讲评和复查安排。</td><td>只记教师汇总；纸质作业本不拍照上传，不建学生个人档案。复查题若单独布置也走已审发布流程。</td></tr>
+<tr><td>在线身份 · <code>teachers</code>、<code>classes</code>、<code>class_members</code>、<code>assignment_recipients</code></td><td>一位教师的管理身份；班级和班内学生代号；分发记录关联成员和发布版本，存作业码摘要、有效期、撤销状态和可选补交截止。</td><td>同一版本同一成员只分发一条，可换码。先用代号，不要求身份证、电话或实名注册；码只授权一次作业的一个收件人，补交只调整该收件人的截止时间。</td></tr>
+<tr><td>学生 · <code>submissions</code>、<code>submission_answers</code></td><td>一份分发一份答卷；答卷存所选路线、草稿版本、状态、最后保存和提交时间、唯一回执；答案记录按「答卷＋版本内题目 ID」唯一。</td><td>服务校验答案里的题 ID 属于该发布版本与所选路线。正式提交后锁定；首期补交只由教师延长仍未交学生的提交窗口，不静默解锁已交答案。</td></tr>
+<tr><td>反馈 · <code>submission_feedback</code></td><td>关联答卷；教师点评、可选复查作业关联、反馈状态、发送时间。</td><td>教师写草稿，明确点发送后学生才能看到。未发送的批注不进入学生响应。</td></tr>
+</tbody></table></div>
+<p><b>关键约束：</b>所有新关系设外键；同一布置的版本号不重复；同一版本同一成员只对应一个收件人；每收件人限一份答卷。删除已被引用的单元、项目或版本要受保护，常规入口用归档而不是硬删除。索引优先给「单元＋更新时间」「项目＋更新时间/发布状态」「版本＋收件人」「答卷＋题目」，根据筛选查询计划再补，不先做全文检索。</p>
+<p><b>列表状态不是一列包办：</b>教师草稿记录编辑/定稿与归档；是否已布置由是否存在正式发布版本计算。编辑已布置作业的新草稿，原版本仍是已布置；默认列表仍显示「已布置」，另标「有未发布修改」。归档是列表操作，不代表撤回或删除学生答卷。</p>
+</section>
+<section id="lifecycle">
+<h2>05｜“保存”不是一件事：草稿、发布和答卷各有规则</h2>
+<ol>
+<li><b>教师保存：</b>未组完可以继续编辑，下次从「我的作业」进入；页面显示服务端确认的保存状态。草稿和答卷修改带版本检查，旧标签页不能覆盖新输入；保存冲突时先保留当前文本并提示。未提交的本地输入不能当作数据库已有。</li>
+<li><b>教师发布：</b>检查单元可用、路线有题、非样例、所有待发题目已审核，在同一次数据库事务里写入版本快照及发布记录（在线分发可在发布后创建）。浏览器显示保存成功后再导出或发码；重复点击不会发布出两个相同版本。格式错误和临时失败保留旧草稿。</li>
+<li><b>学生保存与提交：</b>在线时可先保存草稿、回来继续；弱网要明确“未保存”。换路线时先告知哪些原路线答案不会提交，共同题保留。提交校验身份、版本、题目范围和截止，答案、提交状态及回执一起写入；重复提交只返回已有回执，不重写答卷。撤码要同时使已签发的学生会话失效。</li>
+<li><b>发布后更正：</b>教师在草稿中改，重新审核，再给同一次布置发布新版本（给另一批学生另建布置）。纸质通知换发；在线关闭旧版新增提交，给受影响学生发新版入口。旧答卷与反馈保留，允许按授权回看；不搬题、不混版本统计。停用单元或修改标题不会改变已发布的题目和标签快照。</li>
+</ol>
+<p class="fine">主线示例：教师在「相似」下保存「图形比例练习」→ 发布 v1 → 学生用自己的码保存第 2 题、刷新继续并提交 → 教师改错字另发 v2 → v1 的答案仍对应 v1。</p>
+</section>
+<section id="api">
+<h2>06｜接口和权限：同库不等于同权限</h2>
+<div class="table-wrap" role="region" aria-label="接口和角色" tabindex="0"><table>
+<thead><tr><th scope="col">入口 / 角色</th><th scope="col">建议接口示例</th><th scope="col">服务端必须限制</th></tr></thead>
+<tbody>
+<tr><td>教师 · 目录与备课</td><td><code>GET /api/teacher/units?grade=9</code>；<code>GET /api/teacher/projects?unitId=…&amp;status=…&amp;q=…</code>；保存草稿、审题。</td><td>只为当前教师工作区操作。允许的筛选字段固定；结果按更新时间和 ID 稳定排序、分页。教师才能请求题解、引用、项目备份。</td></tr>
+<tr><td>教师 · 发布与回收</td><td><code>POST /api/teacher/projects/:id/publish</code>；按版本导出、查看回收、人工反馈和归档。</td><td>发布对草稿版本做并发检查和去重；只读自己工作区的答卷，反馈只能写给目标学生。纸笔与在线数据按发布版本分开统计。</td></tr>
+<tr><td>学生 · 本次作业</td><td><code>POST /api/student/redeem</code> 换短期会话；<code>GET /api/student/work</code>；<code>PUT /api/student/work/draft</code>；<code>POST /api/student/work/submit</code>。</td><td>用会话找到收件人及发布版本，不信任浏览器传来的他人 ID；查询只返回本人的草稿、回执、已发反馈和学生版题目，不返回答案解析、名单或项目原始 JSON。</td></tr>
+</tbody></table></div>
+<p class="warning"><b>上线条件：</b>当前本地工作台接口没有面向双端的权限隔离。只要允许学生联网访问，就必须先给教师入口及旧接口加会话保护；不能只隐藏按钮，也不能把现有 <code>/api/projects</code> 直接暴露给学生。教师私发作业码，码不进链接或日志；服务只留摘要，兑换有有效期和限速，会话需可撤销。学校先确认访问范围、保存期限和删除流程。</p>
+</section>
+<section id="operations">
+<h2>07｜部署、备份与恢复</h2>
+<ul>
+<li><b>教师本机阶段：</b>继续用本机 Node ＋本地 SQLite。数据库才是业务记录；学生版、教师版是导出文件，项目 JSON 用来迁移单个项目，三者都不是全库备份。应用重启后目录、草稿、已发布版本和纸笔记录要能找回。</li>
+<li><b>学生联网阶段：</b>在学校批准的可访问主机上部署同一应用，使用 HTTPS、教师和学生会话隔离、受限入口；数据库放服务主机本地磁盘。不是把教师电脑的 <code>127.0.0.1</code> 发给学生，也不直接开放数据库。先测一班集中保存和提交，再决定容量。</li>
+<li><b>备份恢复：</b>升级前先备份；试点后定期用 SQLite 一致性快照工具备份，或停服务并关闭数据库后再复制；不在运行中只复制主文件忽略 WAL。把备份放到受限独立位置，恢复到临时库后校验目录、发布版本及答卷/反馈，再替换正式库。备份保留期限与实际数据删除制度一起定。</li>
+<li><b>哪些东西不进库：</b>模型密钥只走运行环境，不写业务库；日志不留作业码和学生答卷正文。在线版只保留完成作业所需数据；学校确认何时清理在线答卷、发码记录、备份和导出件。纸笔可作为无设备或断网替代，不强制学生在线。</li>
+</ul>
+</section>
+<section id="migration">
+<h2>08｜落地顺序和验收</h2>
+<div class="table-wrap" role="region" aria-label="实施顺序和验收" tabindex="0"><table>
+<thead><tr><th scope="col">阶段</th><th scope="col">先做什么</th><th scope="col">做到什么算过</th></tr></thead>
+<tbody>
+<tr><td><b>A · 目录、筛选、教师保存</b></td><td>引入可重复执行的编号迁移；建立单学科和多单元；旧项目新增可空单元 ID，统一进「未归类」，教师自己认领，不按主题猜归属。先保留已有项目 ID、审核与历史导出。</td><td>至少两单元各存两份作业，重启后还能找；年级、单元、状态、关键词可组合。迁移不丢旧项目、题目和审核；旧 JSON 导入若目标单元不存在，提示手工归类。</td></tr>
+<tr><td><b>B · 发布快照和纸笔回收</b></td><td>补路线、手工录题与编排、发布/预览、纸笔汇总及复查。旧“已定稿”不自动冒充“已布置”，由教师重新核对并主动发布。</td><td>样例与未审题禁止发布；改草稿不影响已发内容；学生版无答案，教师版有；可按两个不同单元走完整保存和发布流程，并在备份恢复后重新查到。</td></tr>
+<tr><td><b>C · 受限在线学生端</b></td><td>先加权限，再做班级代号、分发码、草稿、提交回执和人工反馈；首试可在一班进行，所有单元复用同一套数据结构。</td><td>换作业码或答卷 ID 看不到别人资料；断网恢复可重试；后台拒绝过期、跨版和重复改写；并发提交无丢件，教师能按版本回看答卷和反馈。</td></tr>
+<tr><td><b>并行 · 真实 AI 接入</b></td><td>在目录基础上把所选单元、教学范围随生成任务提交；真实链路仍需模型凭据、OV 资料与 Connector 联调。</td><td>选择不同单元不会复用旧样例；模型或知识库不可用明确失败、不覆盖旧稿；模型草稿必须人工审核后才能发布。</td></tr>
+</tbody></table></div>
+<p><b>建议先拍板：</b>确定首个学科和至少两个代表性单元（用来验证筛选），再做 A；确定学校网络和数据管理条件后才启动 C。第一批目录可由教师手工维护，不需要先准备全学科教材库。</p>
+<p class="fine">现状依据：项目 README、<code>src/store.mjs</code>、<code>src/http.mjs</code>、<code>src/main.mjs</code>。本页补充既有产品规划和总体架构，所列新表、接口及部署能力均未实施。</p>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作业簿｜师生作业演示</title>
+<style>
+:root{color-scheme:light;font:15px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;--ink:#192d2b;--muted:#4a615d;--line:#dce8e3;--bg:#f1f5f2;--green:#184f41;--soft:#e4f2e9;--amber:#fff1d8;--white:#fff;--purple:#3f4380;--lilac:#efeffa}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}h1,h2,h3,p,dl,dd{margin:0}h1,h2,h3{line-height:1.3}h1{font-size:clamp(27px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #529887;outline-offset:2px}[hidden]{display:none!important}.top{border-bottom:1px solid var(--line);background:#fff}.bar,.wrap{max-width:1380px;margin:auto;padding-inline:clamp(12px,3vw,36px)}.bar{padding-block:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:9px;font-weight:750;font-size:19px}.logo{display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:var(--green);color:#fff}.logo svg{width:20px;height:20px}.muted{color:var(--muted)}.small,.badge,.kicker{font-size:14px}.kicker{font-weight:700;letter-spacing:.12em}.wrap{padding-block:22px}.hero{background:#143e35;color:white;border-radius:18px;padding:clamp(15px,3vw,27px);display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.hero .kicker,.hero p:last-child{color:#ceeadb}.hero h1{margin:3px 0 6px}.field{display:grid;gap:4px;min-width:0;font-weight:650}.field select,.field input,.field textarea{width:100%;min-width:0;border:1px solid #c9dbd1;border-radius:8px;background:white;color:var(--ink);padding:7px 9px}.hero .field{flex:0 1 315px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 15px}.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:10px 13px}.metric dt{color:var(--muted);font-size:14px}.metric dd{font-size:25px;font-weight:760;line-height:1.2}.workspace{display:grid;grid-template-columns:minmax(255px,300px) minmax(0,1fr);align-items:start;gap:15px}.panel{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 7px 18px #3450470a}.panel-head{padding:14px 15px;border-bottom:1px solid var(--line)}.roster-filters{display:grid;gap:8px;margin-top:11px}.result-count{margin-top:8px;color:var(--muted);font-size:14px}.student-list{list-style:none;margin:0;padding:6px 8px}.student-list li+li{margin-top:4px}.student{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;text-align:left;background:#fff;border:1px solid transparent;border-radius:10px;padding:7px 6px}.student:hover{background:#f2f6f2}.student[aria-pressed=true]{background:#ebf4ed;border-color:#bad9c8}.avatar{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#dcebe2;color:var(--green);font-weight:750}.student-name{display:block;font-weight:750}.pill{font-size:14px;padding:2px 7px;border-radius:999px;background:#edf0ee;color:#465753;white-space:nowrap}.pill.ai{background:var(--lilac);color:var(--purple)}.pill.ok{background:var(--soft);color:var(--green)}.pill.wait{background:var(--amber);color:#674b1a}.person-head{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap}.person-meta{margin-top:4px}.detail-body{padding:14px 15px}.insight{background:#f7f6fe;border:1px solid #e3e1f4;border-radius:11px;padding:11px 12px;margin-bottom:12px}.insight h3{color:var(--purple);margin-bottom:4px}.insight p+p{margin-top:4px}.cards{display:grid;gap:9px}.question{border:1px solid var(--line);border-radius:11px;overflow:hidden}.question-head{padding:9px 11px;background:#f6f8f6}.question-head h3{margin-top:3px;overflow-wrap:anywhere}.compare{display:grid;grid-template-columns:1fr 1fr}.compare section{padding:10px 11px;min-width:0;overflow-wrap:anywhere}.compare section+section{border-left:1px solid var(--line);background:#fbfaff}.compare p+p{margin-top:5px}.answer{white-space:pre-wrap}.review{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.review-grid label:last-child{grid-column:1/-1}.review textarea{resize:vertical}.btn{background:white;color:var(--green);border:1px solid #bfd4c8;border-radius:9px;padding:7px 10px;font-weight:650}.btn:hover{background:#edf4ed}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#26634e}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}.actions .small{margin-right:auto}.notice{margin-top:13px;background:#fff7e7;border:1px solid #eadbb3;padding:9px 11px;border-radius:10px;color:#624819}.blank{padding:18px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 12px;background:#153f35;color:white;border-radius:8px;box-shadow:0 5px 20px #193e3544}.student span,.field,.insight,.person-head,.notice{overflow-wrap:anywhere}
+.account,.scope-pickers{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.scope-pickers{flex:0 1 535px;align-items:end}.scope-pickers .field{flex:1 1 205px}.field select:disabled{background:#eff5f1;color:#475d56;cursor:default}.login{max-width:475px;margin:clamp(20px,8vh,85px) auto;padding:clamp(17px,4vw,30px)}.login h1{margin:4px 0 8px}.login form{display:grid;gap:12px;margin-top:18px}.login .btn{min-height:42px}.login-tip{margin-top:16px;padding:10px 12px;border-radius:9px;background:#eaf4ed;color:var(--green)}.login-tip p+p{margin-top:4px}.login-error{color:#972b20}.login-error:empty{margin-top:-12px}.scope-empty{margin-top:12px}.scope-empty p+p{margin-top:4px}
+.student-workspace{margin-top:13px}.student-task .student{grid-template-columns:minmax(0,1fr) auto;padding:10px;text-align:left}.student-task-title,.student-task-meta{display:block;overflow-wrap:anywhere}.student-task-title{font-weight:750}.student-questions,.student-feedback{margin-top:12px}.student-question .field{padding:10px 11px}.student-question textarea{resize:vertical}.student-question .answer{padding:10px 11px;overflow-wrap:anywhere}.student-feedback{background:var(--soft);padding:11px 12px;border-radius:10px;overflow-wrap:anywhere}.student-feedback p{margin-top:4px}.student-feedback .feedback-text{white-space:pre-wrap}.student-actions{margin-top:12px}.form-message{margin-top:8px;color:#972b20}.form-message:empty{margin:0}.btn:disabled{opacity:.65;cursor:not-allowed}.login-tip code{white-space:nowrap}
+.teacher-nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.teacher-nav [aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}.module .hero{margin-bottom:12px}.module-grid{display:grid;gap:12px}.tool-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.tool-row>.field{flex:1 1 175px}.resource-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:9px}.resource-card{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere}.resource-card p,.resource-card details{margin-top:4px}.resource-card summary{cursor:pointer;color:var(--green)}.panel-pad{padding:13px 15px}.panel-pad>h2,.panel-pad>h3{margin-bottom:8px}.resource-list,.publish-preview,.form-stack{margin-top:10px}.form-stack{display:grid;gap:8px}.pick-list{display:grid;gap:5px;margin:8px 0}.pick-list label{display:flex;gap:7px;align-items:baseline;overflow-wrap:anywhere}.pick-list input{flex:none}.publish-preview{border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}.publish-preview ol,.history-list{margin:6px 0;padding-inline-start:22px}.history-list li+li{margin-top:7px}.review-ref{margin-top:10px}.review .answer,.publish-preview .answer{overflow-wrap:anywhere}.assign-form .actions{margin-top:8px}
+.question-head h3,.teacher-reference p{white-space:pre-wrap;overflow-wrap:anywhere}
+.photo-picker{display:grid;gap:6px;min-width:0}.photo-picker [data-photo-status]:empty,.photo-picker [data-photo-preview]:empty{display:none}.photo-picker .actions{justify-content:start}.photo-thumb{display:block;max-width:100%;width:auto;max-height:220px;object-fit:contain;object-position:left top;border-radius:6px}.photo-open{display:block;max-width:100%;margin:6px 0;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--green);text-align:left}.photo-open span{display:block;margin-top:4px}.pick-list .photo-thumb{max-height:95px;margin-top:4px}.photo-dialog{max-width:min(94vw,1100px);max-height:90vh;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.photo-dialog::backdrop{background:#102b25b3}.photo-dialog h2{margin-bottom:8px}.photo-dialog .actions{margin-bottom:8px}.photo-stage{max-width:min(86vw,1040px);max-height:65vh;overflow:auto;background:#f6f8f6}.photo-stage img{display:block;max-width:100%;height:auto}.photo-stage.actual img{max-width:none}
+.student-question .photo-picker{margin:0 11px 11px;padding-top:8px;border-top:1px solid var(--line)}.student-question .photo-picker .field{padding:0}.original-answer{min-width:0;overflow-wrap:anywhere}.original-answer .answer{padding:0;margin-top:4px}
+.pick-list label>span{min-width:0}.bank-prompt{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.wrap{padding-block:12px}.student-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.student-list li+li{margin:0}.hero .field{flex:1 1 100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:470px){.student-list,.compare,.review-grid{grid-template-columns:1fr}.compare section+section{border-left:0;border-top:1px solid var(--line)}.detail-body{padding:11px}.panel-head{padding:11px}}
+/* 工作台：侧栏保持稳定，页面标题、筛选和内容使用同一条对齐线。 */
+:root{--ink:#1f2328;--muted:#59636e;--line:#d1d9e0;--bg:#fff;--green:#0969da;--soft:#eaf3ff;--surface:#f6f8fa;--accent:#0969da;--success:#1a6b36;--amber:#fff3d1;--purple:#534483;--lilac:#f1edfa;font:15px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+.top{background:var(--surface);position:sticky;top:0;z-index:3}.bar{max-width:none;padding:9px clamp(12px,2.3vw,32px);min-height:58px}.brand{font-size:16px}.logo{width:32px;height:32px;border-radius:8px;background:#24292f}.account{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wrap{max-width:1560px;padding:24px clamp(12px,2.6vw,36px)}
+#app{display:grid;grid-template-columns:204px minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}.main-pages,.main-pages>*,.workspace>*{min-width:0}.teacher-sidebar{position:sticky;top:83px;align-self:start;padding:0 12px 14px 0;border-right:1px solid #e3e8ed}.sidebar-label{padding:7px 11px;color:var(--muted);font-weight:650;font-size:14px}.teacher-nav{display:grid;gap:3px;margin:2px 0 13px}.teacher-nav .nav-button{position:relative;display:flex;gap:10px;align-items:center;text-align:left;min-height:40px;padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink);font-weight:550}.nav-icon{width:17px;height:17px;flex:none;color:var(--muted)}.teacher-nav .nav-button:hover,.quick-role:hover{background:var(--surface)}.teacher-nav .nav-button[aria-current="page"]{background:#eaeef2;color:var(--ink);font-weight:700}.teacher-nav .nav-button[aria-current="page"]::before{content:"";position:absolute;inset-block:8px;left:-1px;width:3px;border-radius:3px;background:var(--accent)}.sidebar-foot{padding:12px 11px 0;border-top:1px solid #e3e8ed;color:var(--muted)}
+.hero{display:block;background:none;color:var(--ink);border-radius:0;padding:0 0 15px;border-bottom:1px solid var(--line);margin:0 0 16px}.module .hero{margin-bottom:16px}.hero h1,.login h1{font-size:clamp(22px,3vw,28px);letter-spacing:-.015em;margin:3px 0 5px}.hero .kicker,.hero p:last-child{color:var(--muted)}.kicker{letter-spacing:0}.scope-pickers{display:grid;grid-template-columns:minmax(165px,1fr) minmax(210px,2fr);max-width:680px;gap:10px;margin-top:13px}.workspace{grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:14px}.student-workspace{grid-template-columns:minmax(210px,275px) minmax(0,1fr);margin-top:0}.students-subtitle{margin-top:3px}.panel{border-radius:8px;box-shadow:none}.panel-head,.question-head{background:var(--surface)}.panel-head h2,.panel-pad h2{font-size:17px}.panel-pad summary{cursor:pointer;color:var(--accent)}.metric{border-radius:7px;padding:8px 11px}.metric dd{font-size:22px}.stats{margin:0 0 14px}.student[aria-pressed=true]{background:var(--soft);border-color:#b6d8fb}.student:hover{background:var(--surface)}.avatar,.logo{border-radius:7px}.avatar{background:#eaeef2;color:#475666}.pill.ok{background:#e7f5eb;color:var(--success)}.pill.ai{background:var(--lilac)}.insight{background:var(--surface);border-color:var(--line);border-radius:7px}.insight h3{color:var(--ink)}.notice{border-color:#dbe3eb;background:var(--surface);color:var(--muted)}.guide-note{margin:12px 0 0;color:var(--muted);font-size:14px}.empty-state{padding:22px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);background:var(--surface);overflow-wrap:anywhere}.field input,.field select,.field textarea{border-color:#aeb9c4;border-radius:6px}.btn{border-color:#c8d1da;border-radius:6px;background:var(--surface);color:var(--ink);white-space:normal}.btn:hover{background:#eaeef2}.btn.primary{background:#1f783d;border-color:#1f783d;color:#fff}.btn.primary:hover{background:#1a6b36}.btn.danger{color:#aa2831}.btn.danger:hover{background:#fff0f0}.source-picker [aria-pressed=true]{background:var(--soft);color:#0550ae;border-color:#80b4eb}.source-picker [data-mode=ai]::after{content:' · 未接入';font-weight:400}.link-btn{border:0;background:none;color:var(--accent);padding:4px 0;text-align:left;overflow-wrap:anywhere}.link-btn:hover{text-decoration:underline}button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.login{max-width:640px;margin:clamp(18px,6vh,64px) auto;padding:clamp(16px,4vw,28px)}.quick-logins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.quick-role{display:flex;flex-direction:column;gap:2px;padding:11px 12px;background:#fff;border:1px solid var(--line);border-radius:7px;text-align:left}.quick-role b{color:#0550ae}.login details{border-top:1px solid var(--line);padding-top:12px}.login summary{cursor:pointer;color:var(--muted)}.login-tip{margin:13px 0 0;background:none;color:var(--muted)}.login-tip p+p{margin-top:5px}.student-feedback{border:1px solid #b6d8fb;background:var(--soft)}.student-help details{margin-top:3px}.student-help summary{color:var(--accent);cursor:pointer}.student-help details p{margin:4px 0 0}
+.lesson-tools{display:grid;grid-template-columns:minmax(145px,1fr) minmax(145px,1fr) minmax(190px,1.35fr);gap:10px;align-items:end;margin-bottom:12px}.knowledge-section{border-top:1px solid var(--line);background:#fff}.knowledge-section:first-child{border-top:0}.knowledge-section h3{padding:8px 13px;background:var(--surface);font-size:14px;color:var(--muted)}.knowledge-rows{list-style:none;margin:0;padding:0}.knowledge-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 14px;padding:8px 13px;min-height:53px}.knowledge-row+.knowledge-row{border-top:1px solid #e1e6eb}.knowledge-row:hover{background:#fafbfc}.knowledge-row .row-title{font-weight:650;color:#0550ae}.knowledge-row .actions{gap:5px}.knowledge-row .btn{padding:4px 8px;font-size:14px}.knowledge-topline{padding:10px 13px;border-bottom:1px solid var(--line);justify-content:space-between;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.knowledge-topline h2{font-size:16px}.knowledge-topline label{display:flex;align-items:center;gap:4px}.knowledge-topline input{width:16px;height:16px}.knowledge-meta{margin-top:12px}.knowledge-meta summary{font-weight:600}.knowledge-meta details+details{margin-top:8px}.knowledge-meta p{margin:6px 0;overflow-wrap:anywhere}.knowledge-detail{width:min(720px,calc(100% - 24px));max-height:86vh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--ink);box-shadow:0 12px 44px #1f232833}.knowledge-detail::backdrop{background:#1f23286b}.dialog-heading{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--surface)}.dialog-heading h2{font-size:20px;overflow-wrap:anywhere}.knowledge-body,.knowledge-editor{padding:14px 16px}.knowledge-body section+section{margin-top:11px;padding-top:10px;border-top:1px solid #e1e6eb}.knowledge-body p{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.knowledge-body .angle-figure{display:block;width:min(100%,220px);margin:6px 0}.knowledge-editor{display:grid;gap:10px}.knowledge-editor textarea{resize:vertical}.dialog-actions{padding:10px 16px;border-top:1px solid var(--line)}
+@media(max-width:1100px){#app{grid-template-columns:175px minmax(0,1fr);gap:18px}.workspace{grid-template-columns:minmax(185px,215px) minmax(0,1fr)}}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);gap:13px}.teacher-sidebar{position:static;border-right:0;padding:0 0 8px;border-bottom:1px solid var(--line)}.teacher-nav{display:flex;flex-wrap:wrap;gap:5px;margin:0}.sidebar-foot,.sidebar-label{display:none}.teacher-nav .nav-button{white-space:nowrap;padding:6px 9px}.teacher-nav .nav-button[aria-current="page"]::before{inset:auto 9px 1px;width:auto;height:2px}}
+@media(max-width:690px){.workspace,.student-workspace{grid-template-columns:minmax(0,1fr)}.scope-pickers,.lesson-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.lesson-search{grid-column:1/-1}.knowledge-row{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.knowledge-row .actions{grid-column:1/-1;justify-content:start}.student-list{display:block}.student-task .student{padding:5px 7px}.hero{margin-bottom:12px;padding-bottom:10px}}
+@media(max-width:440px){.teacher-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.nav-icon{width:16px;height:16px}.scope-pickers,.lesson-tools,.quick-logins{grid-template-columns:minmax(0,1fr)}.lesson-search{grid-column:auto}.bar .btn{padding:4px 7px}.knowledge-row .row-title{min-height:36px}.knowledge-row .btn{min-height:32px}}
+ .hero h1,#bankEntry{scroll-margin-top:76px}.guide-note{line-height:1.5}.review .guide-note{margin:4px 0 9px}.view-actions{margin-top:8px}.link-btn.danger{color:#a52831}.knowledge-content{padding:0}.knowledge-content .empty-state{border:0;border-radius:0;background:#fff}.knowledge-row .row-title{width:100%}.knowledge-row>span{white-space:nowrap}.dialog-heading .btn{flex:none}.knowledge-story{margin:0}.bank-list{display:block;margin:8px -15px -13px}.bank-list .resource-card{border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 15px}.bank-item-meta{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}.bank-list .blank{padding:12px 15px}.review-form-actions{margin-top:8px}.bank-entry{order:-1}
+.paper-stage{margin-top:10px;background:#eaeef2;border:1px solid #d1d9e0;border-radius:7px;padding:clamp(6px,2vw,18px)}.paper-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0}.paper-dialog{width:min(950px,calc(100% - 20px));max-height:92vh;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--ink)}.paper-dialog::backdrop{background:#1f23286b}.paper-dialog .paper-tools{padding:0 12px}.paper-dialog .paper-stage{margin:0;border:0;border-radius:0}.paper-status{margin-top:5px}.paper-status:empty{display:none}.paper-print-frame{position:fixed;left:-200vw;top:0;width:210mm;height:297mm;border:0}
+.compose-layout{display:grid;grid-template-columns:138px minmax(0,1fr);align-items:start;gap:14px}.compose-tools{position:sticky;top:76px;display:grid;gap:7px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px}.compose-tools>.btn{text-align:left;width:100%;padding:7px 8px;font-size:14px}.compose-tools .quiet{border:0;background:transparent}.compose-tools .quiet:hover{background:#f3f6f8}.compose-tools hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--line)}.compose-tools details{font-size:14px}.compose-tools details .btn{display:block;text-align:left;border:0;margin-top:3px;padding:5px 7px}.compose-canvas{min-width:0;margin:0}.compose-paper .exam-paper{min-height:480px}.compose-paper .exam-section li{position:relative;outline:1px solid transparent;outline-offset:4px;scroll-margin:95px}.compose-paper .exam-section li:not(.is-editing):hover,.compose-paper .exam-section li:focus-within{outline-color:#c9dbec}.compose-stem{cursor:pointer}.compose-question-tools{position:absolute;top:-14px;right:0;display:flex;gap:2px;background:#fff;border:1px solid #c9dbec;border-radius:6px;padding:2px;opacity:0;pointer-events:none;z-index:1;font:14px/1.3 system-ui,sans-serif}.compose-paper li:hover .compose-question-tools,.compose-paper li:focus-within .compose-question-tools{opacity:1;pointer-events:auto}.compose-question-tools .btn{padding:3px 7px;border:0;border-radius:4px}.compose-blank{color:var(--muted);text-align:center;padding:34px 0;font:14px/1.6 system-ui,sans-serif}.compose-editor{margin:10px 0;padding:12px;border:1px solid #8fb3d5;border-radius:7px;background:#fff;font:15px/1.5 system-ui,sans-serif;scroll-margin-top:92px;overflow-wrap:anywhere}.compose-editor h2{margin:0 0 9px}.compose-editor details{padding:7px 0;border-top:1px solid var(--line)}.compose-editor textarea{resize:vertical}.compose-editor .actions{margin-top:7px}.compose-editor .photo-picker{margin:0}.compose-dialog-body{padding:13px 16px}.compose-dialog-body>p{margin-bottom:8px}.compose-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.compose-picker .pick-list{max-height:42vh;overflow:auto;padding-inline:1px 8px}.compose-picker .pick-list label{display:flex;gap:9px;align-items:flex-start;padding:9px 3px;border-bottom:1px solid var(--line);cursor:pointer}.compose-picker .pick-list input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--green)}.compose-picker .pick-list input:disabled+span{color:var(--muted)}.compose-picker .pick-list small{display:block;margin-top:3px}.compose-picker .photo-thumb{max-height:130px}.compose-picker .dialog-actions{position:sticky;bottom:0;background:#fff}.compose-history .history-list{padding-left:19px}.compose-delivery-meta{background:var(--surface);border:1px solid var(--line);padding:8px 10px;border-radius:6px}.compose-error:empty{display:none}.compose-error{color:#a52831}.compose-mobile-note{display:none}
+@media(max-width:780px){.compose-layout{grid-template-columns:minmax(0,1fr);gap:9px}.compose-tools{position:static;display:flex;flex-wrap:wrap;padding:7px;gap:5px}.compose-tools>.btn{width:auto}.compose-tools hr{display:none}.compose-tools details{align-self:center}.compose-paper .exam-paper{min-height:410px}}@media(hover:none){.compose-question-tools{opacity:1;pointer-events:auto;top:0}.compose-paper li:has(.compose-question-tools){padding-top:30px}}@media(max-width:450px){.compose-picker .tool-row>.field{flex-basis:120px}.compose-option-wide{grid-column:1/-1}.compose-editor{padding:8px}.compose-options .field select,.compose-options .field input{padding:5px}.compose-dialog-body{padding:10px}.compose-tools>.btn{padding:5px 7px}}@media print{.compose-tools,.compose-question-tools,.compose-editor,.compose-blank{display:none!important}}
+.compose-paper .exam-section:first-of-type{margin-top:0}.compose-paper .exam-section ol{padding:0}.compose-paper .exam-paper{cursor:text}.compose-paper .exam-stem>div{min-width:0}.compose-input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:1.65em;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;line-height:inherit;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content}.compose-input:focus-visible{outline:none}.compose-input::placeholder{color:#536273}.compose-paper li:focus-within{outline-color:#c9dbec}.compose-paper li[data-writing-space].is-empty:only-child .compose-input{min-height:1.65em}.compose-picker .pick-list label span{min-width:0;overflow-wrap:anywhere}.student-questions .exam-stem .photo-open{margin-left:0;text-align:left}
+.compose-guide{margin:0 0 8px;color:var(--muted);font-size:14px}.compose-paper .exam-plain{margin:0}.compose-next{display:flex;justify-content:flex-end;margin:5px 0 0;cursor:default}.compose-next .btn{padding:3px 8px;color:#315d84}.compose-next .btn:disabled{color:var(--muted)}.compose-paper .exam-stem>div{align-self:start}.compose-paper .exam-stem>b{align-self:start}@media print{.compose-guide,.compose-next{display:none!important}}
+.student-paper-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.student-paper-tools .btn{flex:none}#studentDownloadStatus:empty{display:none}#studentDownloadStatus{flex-basis:100%}.student-questions .exam-paper{box-shadow:none}.student-questions .exam-stem p{white-space:break-spaces}.student-questions .exam-section li+li{border-top:1px solid var(--line);margin-top:8px;padding-top:13px}.student-response{margin:9px 0 3px;padding:9px 0 0;border-top:1px dashed var(--line);font:15px/1.5 system-ui,sans-serif;color:var(--ink)}.student-response textarea{resize:vertical;min-height:4.5em;font-weight:400}.student-response .photo-picker{margin:7px 0 0}.student-response .answer{margin-top:3px}
+#app{grid-template-columns:minmax(220px,264px) minmax(0,1fr)}.teacher-sidebar{max-height:calc(100vh - 94px);overflow:auto;padding:0 14px 8px 2px}.learner-context{padding:8px 0 13px;border-bottom:1px solid var(--line);margin-bottom:10px}.learner-context h2{font-size:16px;margin-bottom:5px}.learner-context p+p{margin-top:4px}.learner-history{margin-top:10px}.learner-history summary{cursor:pointer;font-weight:650;color:var(--accent)}.learner-history .btn{padding:3px 6px;font-size:14px}.learner-history .paper-tools{margin:4px 0 0;padding:0;border:0;gap:4px}.learner-history .history-list{margin-top:6px}.course-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.course-steps .field{min-width:0}.plan-result{border-top:1px solid var(--line);padding-top:13px}.plan-result h2{font-size:17px;margin-bottom:4px}.plan-result p{margin-bottom:8px}.assign-context{overflow-wrap:anywhere}.personal-review .panel{max-width:900px}
+@media(max-width:1050px){.course-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)}.teacher-sidebar{max-height:none;overflow:visible;padding:0 0 8px}.learner-context{margin-bottom:8px}.learner-history .history-list{max-height:190px;overflow:auto}}@media(max-width:440px){.course-steps{gap:8px}.course-steps select{padding-inline:5px}}@media print{.teacher-sidebar,.course-steps,.plan-result .btn{display:none!important}}
+.learner-context>p{overflow-wrap:anywhere}.learner-context .link-btn{font-size:14px}.learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.learning-wide{grid-column:1/-1}.learning-grid>div{border-top:1px solid var(--line);padding-top:7px;min-width:0}.learning-grid h3{font-size:15px}.learning-lead{margin-bottom:12px}.learning-form .field{min-width:0}.learning-sources{min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.learning-sources details+details{margin-top:6px}.learning-sources summary{cursor:pointer;color:var(--accent)}.learning-sources label{display:flex;align-items:baseline;gap:6px;padding:5px 0;overflow-wrap:anywhere}.learning-sources input{flex:none}.learning-sources ul{padding-inline-start:20px}.learning-sources li+li{margin-top:9px}.learning-sources p{margin:3px 0}.learning-form textarea{resize:vertical}.learning-tools{justify-content:end}@media(max-width:560px){.learning-grid{grid-template-columns:minmax(0,1fr)}}@media print{#learnerDialog{display:none!important}}
+.top .bar{gap:8px 24px;justify-content:start}.top .account{margin-inline-start:auto}.top-nav{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch}.top-nav a{display:flex;align-items:center;padding:7px 10px;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;color:var(--ink);text-decoration:none;font-size:14px;font-weight:550}.top-nav a:hover{background:#eaeef2}.top-nav a[aria-current=page]{border-bottom-color:var(--accent);font-weight:700;color:#0550ae}.top-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#app.resource-page{grid-template-columns:minmax(0,1fr)}.sidebar-course{padding:0 0 11px;border-bottom:1px solid var(--line)}.sidebar-course h2{font-size:16px;margin-bottom:6px}.sidebar-course .course-steps{grid-template-columns:minmax(0,1fr);gap:8px;margin:0}.sidebar-course select{width:100%;min-width:0}.teacher-sidebar>.learner-history{margin:9px 0 12px}.plan-result{border-top:0;padding-top:0}@media(max-width:900px){.sidebar-course .course-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:730px){.top .bar{flex-wrap:wrap;gap:4px 12px}.top-nav{order:2;flex:0 0 100%}.top-nav a{padding:5px 8px}.top:has(.top-nav:not([hidden])){position:static}}@media print{.top-nav{display:none!important}}
+.diagnosis-part{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.diagnosis-row{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.diagnosis-row summary{cursor:pointer;color:var(--accent);font-weight:600}.diagnosis-row p{margin:6px 0}.diagnosis-evidence{padding-inline-start:20px}.diagnosis-evidence li+li{margin-top:12px}.diagnosis-body,.diagnosis-body .field,#evidenceForm .field{min-width:0;overflow-wrap:anywhere}#evidenceForm select,.diagnosis-body select{max-width:100%}@media print{#diagnosisDialog,#evidenceDialog{display:none!important}}
+</style>
+<link rel="stylesheet" href="document-workspace.css">
+</head>
+<body>
+<header class="top"><div class="bar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h8l5 5v13H5zM13 3v6h6M8 15l2 2 5-5"/></svg></span><span id="brandTitle">作业簿 · 师生演示</span></div><nav class="top-nav" id="teacherNav" aria-label="教师页面" hidden><a href="#workspace" data-view="plan" aria-current="page">工作台</a><a href="#knowledge" data-view="knowledge">学科知识</a><a href="#bank" data-view="bank">题库与套卷</a></nav><div class="account" id="accountBar" hidden><span class="muted small" id="accountName"></span><button type="button" id="logout" class="btn">退出登录</button></div></div></header>
+<main class="wrap">
+ <section id="loginView" class="panel login" aria-labelledby="loginTitle">
+  <p class="kicker muted">离线演示 · 七年级数学</p><h1 id="loginTitle">进入作业簿</h1><p class="muted">选一个身份，查看对应的工作界面。</p>
+  <div class="quick-logins" id="quickLogins"><button class="quick-role" type="button" data-user="teacher"><b>进入教师端 →</b><span class="small muted">管理知识、布置作业、查看答卷</span></button><button class="quick-role" type="button" data-user="s204"><b>进入学生端 →</b><span class="small muted">打开几何作业，体验拍照作答</span></button></div>
+  <details id="otherLogin"><summary>使用其他演示账号</summary><form id="loginForm" autocomplete="off"><label class="field">账号<input id="loginUser" type="text" required spellcheck="false" autocapitalize="none"></label><label class="field">密码<input id="loginPassword" type="password" required aria-describedby="loginError"></label><p id="loginError" class="small login-error" role="alert"></p><button type="submit" class="btn primary">登录</button></form><p class="small muted">教师 <code>teacher</code>、学生 <code>s205</code> 或 <code>s305</code>，通用密码 <code>demo123</code>。</p></details>
+  <div class="login-tip small">记录保存在当前浏览器。账号和答卷均为虚构示例，请勿录入真实学生信息。</div>
+ </section>
+ <section id="app" aria-label="教师工作台" hidden>
+ <aside class="teacher-sidebar" id="teacherSidebar" aria-label="学生与布置范围">
+  <label class="field">选择学生<select id="learnerPick"></select></label>
+  <section class="learner-context" aria-labelledby="learnerTitle"><h2 id="learnerTitle">学生概况</h2><p id="learnerSummary" class="small" role="status"></p><button id="openLearnerProfile" class="link-btn" type="button" hidden>查看学习状态总结</button> <button id="openDiagnosis" class="link-btn" type="button" hidden>学习诊断与阶段目标</button></section>
+  <details class="sidebar-course" id="legacyScope" hidden><summary>手工组卷范围</summary><div class="course-steps"><label class="field">年级<select id="planGrade"></select></label><label class="field">科目<select id="planSubject"></select></label><label class="field">单元<select id="planUnit"></select></label><label class="field">章节<select id="planSection"></select></label></div></details>
+  <details class="learner-history" id="learnerHistory" hidden><summary>历史作业与试卷</summary><p id="learnerEvidence" class="small muted"></p><div id="learnerWorks"></div></details>
+ </aside>
+ <div class="main-pages">
+ <section id="planPage" aria-labelledby="planTitle">
+  <div id="workEmpty" class="work-empty"><p class="work-kicker">个人学习工作台</p><h1 id="planTitle">下一份作业，从学习证据开始</h1><p>选择一名学生，查看哪些目标值得先补练、哪些还需要观察。</p><button class="btn primary" id="focusLearner" type="button">选择学生</button></div>
+  <div id="workDashboard" hidden><header class="work-head"><div><p class="work-kicker">个人学习工作台</p><h1 id="workPerson"></h1><p id="workMeta" class="muted"></p></div><label class="field">分析范围<select id="workScope"></select></label></header><div id="workDiagnosis"></div><footer class="work-footer"><button class="btn" id="documentResume" type="button" hidden>继续编辑试卷</button><button class="link-btn" id="workDemo" type="button">查看虚构连续作业示例</button><details class="legacy-tools"><summary>旧版工具</summary><p id="planScopeText" class="muted"></p><button class="btn" type="button" id="planCompose" disabled>手工组卷</button></details></footer></div>
+ </section>
+ <div id="reviewPage" class="personal-review" hidden>
+ <header class="hero"><p class="kicker">历史作业 · 个人答卷</p><h1 id="pageTitle">个人批阅</h1><div id="reviewPaperBar" class="paper-tools"><button class="btn" id="reviewPaper" type="button">预览 / 导出学生卷</button></div></header>
+  <section class="panel" aria-labelledby="personName">
+   <div class="panel-head person-head"><div><h2 id="personName">个人作业</h2><p class="person-meta muted small" id="personMeta"></p></div><span class="pill" id="personStatus"></span></div>
+   <p class="blank" id="emptyDetail" hidden></p>
+   <div class="detail-body" id="detail" hidden>
+    <div class="insight" id="insight"></div>
+    <div class="cards" id="questions"></div>
+    <div class="review-ref"><button type="button" class="btn" id="openEvidence">确认逐题诊断证据</button></div>
+    <div class="review-ref" id="reviewReference"></div><button type="button" class="btn review-ref" id="startPractice">为这名学生布置补练</button>
+    <form id="reviewForm" class="review"><h3>教师复核</h3><p class="guide-note">先保存复核，再发送反馈。未发送的评语仅教师可见。</p><div class="review-grid"><label class="field">本次结论<select id="decision" required><option value="">请选择</option><option>可通过，后续抽查</option><option>需要针对性补练</option><option>证据不足，需复查</option></select></label><label class="field">复核评语<textarea id="remark" rows="2" maxlength="240" placeholder="例如：列式前先写等量关系。"></textarea></label></div><div class="actions review-form-actions"><span id="reviewState" class="small muted" aria-live="polite"></span><button id="accept" type="button" class="btn">带入 AI 建议</button><button type="submit" class="btn">保存复核</button><button id="publishFeedback" type="button" class="btn primary" disabled>发送反馈</button></div></form>
+   </div>
+  </section>
+
+ </div>
+ <section class="module" id="knowledgePage" aria-labelledby="knowledgeTitle" hidden>
+  <header class="hero"><p class="kicker">七年级数学 · 人教版新教材</p><h1 id="knowledgeTitle">学科知识</h1><p>先选单元和章节，再打开条目查看讲解、例题与批阅参考。</p></header>
+  <div class="lesson-tools"><label class="field">单元<select id="knowledgeUnit"></select></label><label class="field">章节<select id="knowledgeSection"></select></label><label class="field lesson-search">搜索知识点<input id="knowledgeSearch" type="search" placeholder="输入标题关键词"></label></div>
+  <section class="panel" aria-labelledby="catalogTitle"><div class="knowledge-topline"><div><h2 id="catalogTitle">知识目录</h2><p class="small muted" id="knowledgeCount" role="status"></p></div><label class="small"><input id="knowledgeTrash" type="checkbox">只看已删除 <span id="knowledgeTrashCount"></span></label></div><div class="knowledge-content" id="knowledgeCards"></div></section>
+  <div class="knowledge-meta muted small"><details><summary>本单元的课标与教材</summary><div id="knowledgeOutline"></div></details>
+   <details><summary>来源与使用范围</summary>
+    <p><b>国家课标：</b>教育部《义务教育数学课程标准（2022年版）》<a href="https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html" target="_blank" rel="noopener noreferrer">发布通知</a> · <a href="https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220510531636118932.pdf" target="_blank" rel="noopener noreferrer">数学课标原文 PDF</a>。页码按正文印刷页标注；课标给出初中阶段要求，不等同于教材的年级、章节安排。</p>
+    <p><b>教材编排：</b>依据人教版《义务教育教科书 数学》<a href="https://book.pep.com.cn/1321001101241/" target="_blank" rel="noopener noreferrer">七年级上册</a>和<a href="https://book.pep.com.cn/1321001102241/mobile/index.html" target="_blank" rel="noopener noreferrer">七年级下册</a>电子版目录与正文整理。若直链不能打开，可从<a href="https://jc.pep.com.cn/?filed=%E5%88%9D%E4%B8%AD&amp;subject=%E6%95%B0%E5%AD%A6" target="_blank" rel="noopener noreferrer">人教社教材入口</a>按册查找，或参看<a href="https://www.pep.com.cn/xw/zt/hd/12/xjcjs/cz/202408/t20240826_1994351.html" target="_blank" rel="noopener noreferrer">人教社新教材介绍</a>。本页章号不适用于其他版本教材。</p>
+    <p><b>本页整理：</b>课标要点为转述；知识条目不是教材原文。例题、作答证据和易错提醒为演示自编，不是官方评分细则。仅整理这两章的主要知识。主动打开来源需要联网，目录与讲解可离线使用。</p>
+   </details>
+  </div>
+ </section>
+ <section class="module" id="bankPage" aria-labelledby="bankTitle" hidden>
+  <header class="hero"><p class="kicker">七年级数学</p><h1 id="bankTitle">题库与套卷</h1><p>按单元找题，或录入新题。只有审核通过的题能用于布置。</p><div class="view-actions"><button id="openBankEntry" class="btn" type="button" aria-controls="bankEntry" aria-expanded="false">＋ 录入题目</button></div></header>
+  <div class="module-grid">
+   <section class="panel panel-pad" aria-labelledby="questionBankTitle"><h2 id="questionBankTitle">题库</h2><div class="tool-row"><label class="field">单元<select id="bankUnit"></select></label><label class="field">知识点<select id="bankPoint"></select></label><label class="field">审核状态<select id="bankStatus"><option value="">全部</option><option value="approved">已审核</option><option value="pending">待审核</option></select></label><label class="field">难度<select id="bankLevel"><option value="">全部</option><option>基础</option><option>应用</option></select></label></div><p class="result-count" id="bankCount" role="status"></p><div class="bank-list" id="bankCards"></div></section>
+   <section class="panel panel-pad" aria-labelledby="suitesTitle"><h2 id="suitesTitle">已审套卷</h2><div class="resource-list" id="suiteCards"></div></section>
+   <details class="panel panel-pad" id="bankEntry"><summary>录入题目</summary><form class="form-stack" id="bankForm"><div class="tool-row"><label class="field">关联知识点<select id="newPoint" required></select></label><label class="field">难度<select id="newLevel"><option>基础</option><option>应用</option></select></label><label class="field">预计用时（分钟）<input id="newMinutes" type="number" min="1" max="30" value="3" required></label></div><label class="field">题干或补充说明<textarea id="newPrompt" rows="2" maxlength="500" placeholder="可只选照片，也可配文字说明"></textarea></label><div class="photo-picker" id="bankPhoto"></div><label class="field">参考答案<input id="newAnswer" maxlength="240" required></label><label class="field">解析<textarea id="newExplanation" rows="2" maxlength="500" required></textarea></label><div class="actions"><span class="small muted">录入后为待审核，不直接用于布置。</span><button class="btn primary" id="bankSave" type="submit">保存待审核题</button></div></form></details>
+  </div>
+ </section>
+ <section class="module" id="assignPage" aria-labelledby="assignTitle" hidden>
+  <header class="hero"><h1 id="assignTitle">个人组卷</h1><p id="assignContext" class="assign-context"></p><button class="btn" id="backToPlan" type="button">返回布置范围</button></header>
+  <div class="compose-layout">
+   <div class="compose-tools" role="group" aria-label="组卷工具"><button class="btn" id="openAssignBank" type="button">＋ 从题库选题</button><hr><button class="btn quiet" id="openPaperSettings" type="button">卷面设置</button><button class="btn quiet" id="assignPaper" type="button" disabled>预览 / 导出</button><button class="btn primary" id="assignSend" type="button" disabled>布置作业</button><button class="btn quiet" id="openPractice" type="button" hidden>补练依据</button><button class="btn quiet" id="openAssignHistory" type="button">已布置记录</button><button class="btn quiet" id="undoQuestion" type="button" hidden>撤销删除</button><details><summary>更多</summary><button class="btn" id="openAssignAI" type="button">AI 出题配置</button><button class="btn" id="assignClear" type="button">清空草稿</button></details></div>
+   <div class="paper-stage compose-canvas compose-paper"><p class="compose-guide" id="composeGuide">直接写题，题号自动排列。回车在本题换行，写完点「下一题」或按 Ctrl+Enter。</p><div id="assignPreview" role="region" aria-label="组卷区" aria-describedby="composeGuide"></div></div>
+  </div>
+  <div id="questionEditorHome" hidden><form class="compose-editor" id="questionEditor" novalidate><h2 id="questionEditorTitle"></h2><div class="form-stack"><div class="photo-picker" id="draftPhoto"></div><details id="questionDetails"><summary>题型、分值、答题区和教师答案</summary><div class="form-stack"><label id="draftNumberedField"><input id="draftNumbered" type="checkbox"> 将本段作为一道编号题</label><div class="compose-options"><label class="field">题型<select id="draftType"></select></label><label class="field">分值<input id="draftScore" inputmode="numeric" maxlength="3" placeholder="可留空"></label><label class="field">答题区<select id="draftLines"></select></label><label class="field">用时（分钟）<input id="draftMinutes" type="number" min="1" max="30" required></label><label class="field compose-option-wide">关联单元<select id="manualUnit"></select></label></div><label class="field">参考答案（教师可见）<textarea id="draftAnswer" rows="2" maxlength="400"></textarea></label><label class="field">解析（教师可见）<textarea id="draftExplanation" rows="2" maxlength="500"></textarea></label></div></details></div><div class="actions"><span class="small compose-error" id="questionError" role="alert"></span><button class="btn" id="cancelQuestion" type="button">取消</button><button class="btn primary" id="saveQuestion" type="submit">保存设置</button></div></form></div>
+ </section>
+ </div>
+ </section>
+ <section id="studentApp" aria-labelledby="studentTitle" hidden>
+  <header class="hero"><p class="kicker" id="studentContext"></p><h1 id="studentTitle">我的作业</h1><p>选择一份作业开始作答，或查看已提交的答卷和反馈。</p></header>
+  <div class="workspace student-workspace">
+   <section class="panel" aria-labelledby="studentListTitle"><div class="panel-head"><h2 id="studentListTitle">作业列表</h2><p class="small muted" id="studentCounts"></p></div><ul class="student-list" id="studentTasks"></ul></section>
+   <section class="panel" aria-labelledby="studentTaskTitle"><div class="panel-head person-head"><div><h2 id="studentTaskTitle">作业详情</h2><p class="person-meta small muted" id="studentTaskMeta"></p></div><div class="student-paper-tools"><span class="pill" id="myTaskStatus"></span><button class="btn" id="studentPaperDownload" type="button">下载空白试卷</button></div><p class="small muted" id="studentDownloadStatus" role="status"></p></div>
+    <div class="detail-body"><p class="small muted" id="studentReceipt" hidden></p><form id="studentForm"><div class="student-help small muted" id="studentAnswerHelp"><p>可直接在卷面上逐题作答，也可下载试卷，纸笔完成后逐题拍照上传。没做完可以先保存草稿。</p><details><summary>照片要求</summary><p>每题 1 张 JPG、PNG 或 WebP，原图不超过 12 MB。请拍清图形和解题过程，裁去姓名、班级等个人信息。照片不联网、不自动批阅。</p></details></div><div class="student-questions" id="studentQuestions"></div><p class="form-message small" id="studentError" role="alert"></p><div class="actions student-actions" id="studentActions"><span id="draftState" class="small muted" role="status"></span><button id="saveStudentDraft" type="button" class="btn">保存草稿</button><button id="submitStudent" type="submit" class="btn primary">提交作业</button></div></form><section class="student-feedback" id="studentFeedback" aria-labelledby="feedbackTitle" hidden><h3 id="feedbackTitle">教师反馈</h3><p id="feedbackDecision"></p><p class="feedback-text" id="feedbackRemark"></p></section></div>
+   </section>
+  </div>
+  <p class="guide-note">离线演示 · 作答和反馈仅保存在当前浏览器。</p>
+ </section>
+ <p class="notice small" id="storageWarning" role="status" hidden>浏览器本地保存不可用。在本页切换账号仍可体验，刷新后可能丢失本次修改。</p>
+</main>
+<dialog id="generateDialog" class="knowledge-detail" aria-labelledby="generateTitle"><header class="dialog-heading"><div><p class="work-kicker">离线演示组卷</p><h2 id="generateTitle">生成作业</h2></div><form method="dialog"><button class="btn">取消</button></form></header><form id="generateForm"><div class="knowledge-body form-stack"><p id="generateContext"></p><p id="generateReason" class="muted"></p><details><summary>调整范围与用途（可选）</summary><div class="form-stack"><label class="field">单元<select id="generateUnit"></select></label><label class="field">学习目标<select id="generateGoal"></select></label><label class="field">用途<select id="generatePurpose"><option value="baseline">摸底观察</option><option value="focus">定向补练</option><option value="verify">无提示复查</option></select></label></div></details><p class="small muted">本版使用离线样题自动组卷，不调用 AI、不上传数据。生成后可整页修改。</p><p id="generateError" class="compose-error" role="alert"></p></div><div class="actions dialog-actions"><button class="btn primary" type="submit">生成演示试卷</button></div></form></dialog>
+<dialog id="documentDialog" class="document-dialog" aria-labelledby="documentTitle"><header class="document-header"><div><p class="work-kicker">演示草稿 · 未布置</p><h2 id="documentTitle">试卷编辑</h2><p id="documentContext" class="small muted"></p></div><button class="btn" id="documentClose" type="button">返回工作台</button></header><div class="document-toolbar" role="group" aria-label="试卷工具"><div><button class="btn" id="documentQuestion" type="button">插入编号题</button><button class="btn" id="documentImage" type="button">插图</button><input id="documentFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><div><button class="btn" id="documentPreview" type="button">学生卷 / 打印</button><button class="btn" id="documentDownload" type="button">下载 Word</button><button class="btn primary" id="documentSend" type="button">确认布置</button></div></div><p id="documentStatus" class="document-status small" role="status">直接在纸面上编辑，可跨段剪切。编号题内按 Shift+Enter 换行。</p><div class="document-stage"><article id="documentPaper" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="整份试卷"></article></div></dialog>
+<dialog id="documentDelivery" class="knowledge-detail" aria-labelledby="documentDeliveryTitle"><header class="dialog-heading"><h2 id="documentDeliveryTitle">核对并布置</h2><form method="dialog"><button class="btn">返回试卷</button></form></header><form id="documentPublish"><div class="knowledge-body form-stack"><p id="documentRecipient"></p><div id="documentChecks" class="muted"></div><label class="field">截止时间（可选）<input id="documentDue" type="datetime-local"></label><p id="documentSendError" class="compose-error" role="alert"></p></div><div class="actions dialog-actions"><button class="btn primary" type="submit">布置给这名学生</button></div></form></dialog>
+<dialog id="diagnosisDialog" class="knowledge-detail" aria-labelledby="diagnosisTitle"><header class="dialog-heading"><div><p id="diagnosisPerson" class="small muted"></p><h2 id="diagnosisTitle">学习诊断与阶段目标</h2></div><form method="dialog"><button type="submit" class="btn" autofocus>关闭</button></form></header><div class="knowledge-body diagnosis-body"><div class="tool-row"><label class="field">分析数据<select id="diagnosisMode"><option value="records">当前学生 · 本地已确认记录</option><option value="demo">虚构连续作业 · 算法演示</option></select></label><label class="field">分析范围<select id="diagnosisScope"></select></label></div><div id="diagnosisReport" aria-live="polite"></div></div></dialog>
+<dialog id="evidenceDialog" class="knowledge-detail" aria-labelledby="evidenceTitle"><header class="dialog-heading"><div><p id="evidenceContext" class="small muted"></p><h2 id="evidenceTitle">确认逐题诊断证据</h2></div><button type="button" id="closeEvidence" class="btn" autofocus>关闭</button></header><form id="evidenceForm"><div class="knowledge-body form-stack"><p class="small muted">只确认题目确实考查到的目标。每题可分别记录多个目标；整卷评语不会自动转成证据。</p><div class="tool-row"><label class="field">题目<select id="evidenceItem" required></select></label><label class="field">学习目标<select id="evidenceGoal" required></select></label></div><div id="evidenceOriginal"></div><p id="evidenceCriterion" class="small muted"></p><div id="evidenceFields" class="form-stack" hidden><div class="tool-row"><label class="field">作答条件<select id="evidenceCondition"><option value="unknown">不知道是否得到支持</option><option value="independent">确认无提示、独立作答</option><option value="supported">有提示、示范或订正</option></select></label><label class="field">针对该目标的表现<select id="evidenceVerdict"><option value="insufficient">证据不足</option><option value="met">达到本题要求</option><option value="gap">观察到具体困难</option></select></label></div><label class="field">观察依据<textarea id="evidenceNote" maxlength="300" rows="2" required placeholder="例如：原答写了 2x = 20，未列 4 元服务费。照片题请注明观察到的步骤。"></textarea></label><label class="field">跨单元观察（可选）<select id="evidencePattern"></select></label><label class="small"><input id="evidenceFresh" type="checkbox">确认是未见过的题（仅独立作答时用于后续复查）</label><details id="candidateBox" class="diagnosis-row" hidden><summary>AI 证据候选（可选 · 手动交接）</summary><p class="small muted">仅限虚构或经授权且已脱敏的纯文字。下载前删去姓名等信息，保留用于核对的原答片段。本页不会联网。</p><button type="button" class="btn" id="prepareCandidate">准备单题材料</button><div id="candidateTransfer" class="form-stack" hidden><label class="field">核对并脱敏材料 JSON<textarea id="candidateInput" rows="4" maxlength="24000" spellcheck="false"></textarea></label><button type="button" class="btn" id="downloadCandidate">确认已脱敏，下载材料</button><label class="field">粘贴本地模型工具返回的 JSON<textarea id="candidateOutput" rows="3" maxlength="4000" spellcheck="false"></textarea></label><button type="button" class="btn" id="applyCandidate">核对候选并填入草稿</button></div><p id="candidateStatus" class="small" role="status"></p></details></div><p id="evidenceError" class="small compose-error" role="alert"></p></div><div class="actions dialog-actions"><button type="button" class="btn" id="removeEvidence" hidden>移除这条证据</button><button type="submit" class="btn primary" id="saveEvidence" disabled>保存证据</button></div></form></dialog>
+<dialog id="learnerDialog" class="knowledge-detail" aria-labelledby="learnerDialogTitle"><header class="dialog-heading"><div><p id="learnerDialogPerson" class="small muted"></p><h2 id="learnerDialogTitle">学习状态总结</h2></div><button id="closeLearnerProfile" class="btn" type="button" autofocus>关闭</button></header><div id="learnerProfileBody" class="knowledge-body"></div><div id="learnerProfileActions" class="actions dialog-actions learning-tools"><button id="editLearnerProfile" class="btn" type="button">记录总结</button></div><form id="learnerProfileForm" class="learning-form" hidden><div class="knowledge-editor"><p class="small muted">记录最近一段时间的表现和依据，不给学生定级。不知道是否独立完成、尚未观察或证据不足时，请明确写出。只填已有信息；请勿录入真实学生信息。</p><div id="learnerProfileFields" class="learning-grid"></div><fieldset class="learning-sources"><legend>引用已提交作答（可选）</legend><div id="learnerProfileSources"></div></fieldset><p id="learnerProfileError" class="compose-error small" role="alert"></p></div><div class="actions dialog-actions learning-tools"><button id="cancelLearnerProfile" class="btn" type="button">取消编辑</button><button class="btn primary" type="submit">保存总结</button></div></form></dialog>
+<dialog id="knowledgeDialog" class="knowledge-detail" aria-labelledby="knowledgeDialogTitle"><header class="dialog-heading"><div><p class="small muted" id="knowledgeLocation"></p><h2 id="knowledgeDialogTitle"></h2></div><button type="button" class="btn" id="knowledgeClose" autofocus>关闭</button></header>
+ <div id="knowledgeBody" class="knowledge-body"></div><div id="knowledgeViewActions" class="actions dialog-actions"><button class="btn" id="knowledgeRelated" type="button">查看关联题目</button><button class="btn" id="knowledgeEdit" type="button">编辑条目</button></div>
+ <form id="knowledgeForm" hidden><div class="knowledge-editor" id="knowledgeFields"></div><p class="form-message small knowledge-editor" id="knowledgeError" role="alert"></p><div class="actions dialog-actions"><button type="button" class="btn" id="knowledgeCancel">取消</button><button type="submit" class="btn primary">保存修改</button></div></form>
+</dialog>
+<dialog class="photo-dialog" id="photoDialog" aria-labelledby="photoTitle"><h2 id="photoTitle">题目照片</h2><div class="actions"><button type="button" class="btn" id="photoActual" aria-pressed="false">按照片尺寸查看</button><form method="dialog"><button class="btn primary" autofocus>关闭</button></form></div><div class="photo-stage" id="photoStage" tabindex="0" aria-label="照片预览，可滚动"><img id="photoLarge" alt="放大的题目照片"></div></dialog>
+<dialog class="knowledge-detail compose-picker" id="assignBankDialog" aria-labelledby="assignBankTitle"><header class="dialog-heading"><div><h2 id="assignBankTitle">从题库选题</h2><p class="small muted" id="assignInsertHint"></p></div><form method="dialog"><button class="btn" type="submit">取消</button></form></header><div class="compose-dialog-body"><div class="tool-row"><label class="field">搜索题干<input id="assignSearch" type="search" autofocus placeholder="输入关键词"></label><label class="field">单元<select id="assignBankUnit"></select></label><label class="field">知识点<select id="assignBankPoint"></select></label></div><div class="tool-row form-stack"><label class="field">已审套卷<select id="assignSuite"></select></label><button class="btn" id="pickSuite" type="button" disabled>勾选整套</button></div><div class="pick-list" id="assignQuestions" aria-label="已审题目"></div></div><div class="actions dialog-actions"><span class="small muted" id="assignPickStatus" role="status"></span><button class="btn primary" id="applyBankPicks" type="button" disabled>插入试卷</button></div></dialog>
+<dialog class="knowledge-detail" id="paperSettingsDialog" aria-labelledby="paperSettingsTitle"><header class="dialog-heading"><h2 id="paperSettingsTitle">卷面设置</h2><form method="dialog"><button class="btn" type="submit">取消</button></form></header><form id="paperSettingsForm"><div class="form-stack compose-dialog-body"><label class="field">试卷标题<input id="assignName" maxlength="60" placeholder="数学作业" autofocus></label><label class="field">卷首注意事项（留空用默认）<textarea id="paperNotes" rows="3" maxlength="250"></textarea></label></div><div class="actions dialog-actions"><button class="btn primary" type="submit">应用到卷面</button></div></form></dialog>
+<dialog class="knowledge-detail" id="assignDelivery" aria-labelledby="assignDeliveryTitle"><header class="dialog-heading"><h2 id="assignDeliveryTitle">确认布置给本人</h2><form method="dialog"><button class="btn" type="submit">返回试卷</button></form></header><form id="assignForm"><div class="form-stack compose-dialog-body"><p class="compose-delivery-meta" id="assignDeliveryMeta"></p><p id="assignRecipient"></p><label class="field">截止时间（可选）<input id="assignDue" type="datetime-local"></label><p class="small compose-error" id="assignDeliveryError" role="alert"></p></div><div class="actions dialog-actions"><button class="btn" id="assignDeliveryPaper" type="button">核对学生卷</button><button class="btn primary" id="assignConfirm" type="submit" disabled>确认布置</button></div></form></dialog>
+<dialog class="knowledge-detail compose-history" id="assignHistoryDialog" aria-labelledby="assignedTitle"><header class="dialog-heading"><h2 id="assignedTitle">已布置记录</h2><form method="dialog"><button class="btn" type="submit" autofocus>关闭</button></form></header><div class="compose-dialog-body" id="assignedHistory"></div></dialog>
+<dialog class="knowledge-detail" id="practiceDialog" aria-labelledby="practiceTitle"><header class="dialog-heading"><h2 id="practiceTitle">本次补练依据</h2><form method="dialog"><button class="btn" type="submit" autofocus>关闭</button></form></header><div class="form-stack compose-dialog-body" id="practiceEvidence"><p id="practiceSource"></p><label class="field">引用本份答卷中的作答<select id="practiceQuestion"></select></label><div class="original-answer" id="practiceQuote"></div><label class="field">知识点<select id="assignPoint"></select></label><p class="small muted" id="practiceCriterion"></p><div class="actions"><button class="btn" id="recommendBank" type="button">从题库推荐</button></div></div></dialog>
+<dialog class="knowledge-detail" id="assignAI" aria-labelledby="assignAITitle"><header class="dialog-heading"><h2 id="assignAITitle">AI 出题配置</h2><form method="dialog"><button class="btn" type="submit" autofocus>关闭</button></form></header><form id="aiForm" class="form-stack compose-dialog-body"><p class="small muted">暂未接入 AI，只能检查要求，不会联网或生成题目。</p><div class="tool-row"><label class="field">出题单元<select id="aiUnit"></select></label><label class="field">题量（1–16 题）<input id="aiCount" type="number" min="1" max="16" value="6"></label><label class="field">预计用时（5–60 分钟）<input id="aiMinutes" type="number" min="5" max="60" value="15"></label><label class="field">难度安排<select id="aiLevel"><option>基础与应用</option><option>以基础为主</option><option>以应用为主</option></select></label></div><label class="field">学习目标<textarea id="aiGoal" rows="2" maxlength="300"></textarea></label><label class="field">出题要求（可选）<textarea id="aiNotes" rows="2" maxlength="500"></textarea></label><div class="actions"><span class="small" id="aiStatus" role="status"></span><button class="btn" id="aiGenerate" type="submit">检查出题要求</button></div></form></dialog>
+<dialog id="paperDialog" class="paper-dialog" aria-labelledby="paperDialogTitle"><header class="dialog-heading"><div><h2 id="paperDialogTitle">学生试卷预览</h2><p class="small muted">A4 纵向 · 打印对话框里可保存为 PDF，建议关闭浏览器页眉和页脚。</p></div><form method="dialog"><button class="btn" type="submit" autofocus>关闭</button></form></header><div class="paper-tools"><button id="paperPrint" class="btn primary" type="button">打印 / 保存 PDF</button><button id="paperDownload" class="btn" type="button">下载试卷 HTML</button><p id="paperStatus" class="small muted paper-status" role="status"></p></div><div id="paperDialogSheet" class="paper-stage"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="paper-print.js"></script>
+<script src="learning-diagnosis.js"></script>
+<script src="evidence-candidate.js"></script>
+<script src="diagnosis-workspace.js"></script>
+<script src="paper-docx.js"></script>
+<script src="document-workspace.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const paperStyle=document.createElement('style');paperStyle.textContent=StudentPaper.styles;document.head.append(paperStyle);
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const photoLimit=150000;
+const isPhoto=data=>typeof data==='string'&&data.length<=photoLimit&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data);
+const photoFigure=(data,expand=true,label='题目照片')=>!isPhoto(data)?'':expand?`<button type="button" class="photo-open" data-photo-view><img class="photo-thumb" src="${data}" alt="${esc(label)}"><span class="small">查看大图</span></button>`:`<img class="photo-thumb" src="${data}" alt="${esc(label)}">`;
+const answerPhotoLabel='作答照片';
+const photoControls=(answerLabel='')=>`<label class="field">${answerLabel?`${esc(answerLabel)}作答照片（可选，1 张）`:'题目照片（可选，每题 1 张）'}<input data-photo-file type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"${answerLabel?' aria-describedby="studentAnswerHelp"':''}></label>${answerLabel?'':'<p class="small muted">支持 JPG、PNG、WebP，原图不超过 12 MB。照片只在本机处理和保存，不识别文字；请裁去姓名、班级及答案。</p>'}<p class="small" data-photo-status role="status"></p><div data-photo-preview></div>`;
+function renderPhotoPicker(picker,item){if(!picker)return;picker.querySelector('[data-photo-status]').textContent=item.photoMessage||'';picker.querySelector('[data-photo-preview]').innerHTML=isPhoto(item.photo)?`${photoFigure(item.photo,true,picker.hasAttribute('data-answer-photo')?answerPhotoLabel:undefined)}<button type="button" class="btn" data-photo-clear>移除照片</button>`:''}
+async function preparePhoto(file){
+ if(file.size>12*1024*1024)throw Error('照片超过 12 MB，请裁剪或压缩后再选。');
+ const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const png=[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v),jpeg=b[0]===255&&b[1]===216&&b[2]===255,webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';
+ if(!png&&!jpeg&&!webp)throw Error('请选择有效的 JPG、PNG 或 WebP 照片。');
+ const url=URL.createObjectURL(file.slice(0,file.size,png?'image/png':jpeg?'image/jpeg':'image/webp')),image=new Image();
+ try{image.src=url;try{await image.decode()}catch{throw Error('照片无法打开，请换一张。')}
+  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h||w*h>50000000)throw Error('照片分辨率过高，请裁剪后再选。');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');let scale=Math.min(1,1800/Math.max(w,h));
+  for(let i=0;i<5;i++,scale*=.78){canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);for(const quality of [.9,.74,.58]){const data=canvas.toDataURL('image/jpeg',quality);if(isPhoto(data))return data}}
+  throw Error('照片压缩后仍太大，请裁剪需要保留的区域后再选。');
+ }finally{URL.revokeObjectURL(url)}
+}
+async function choosePhoto(file,item,getPicker,refresh){
+ const request=(item.photoJob||0)+1;item.photoJob=request;item.photoBusy=true;item.photoMessage='正在读取并压缩照片…';const update=()=>{renderPhotoPicker(getPicker(),item);refresh()};update();
+ let photo='',message='';try{photo=await preparePhoto(file);message='已添加照片，请打开大图检查是否清晰。'}catch(error){message=error.message||'照片处理失败，请重试。'}
+ if(request!==item.photoJob||!getPicker())return;if(photo)item.photo=photo;item.photoBusy=false;item.photoMessage=message+(photo||!item.photo?'':' 上一张照片已保留。');update();
+}
+function clearPhoto(item,picker,refresh){item.photoJob=(item.photoJob||0)+1;item.photo='';item.photoBusy=false;item.photoMessage='已移除照片。';renderPhotoPicker(picker,item);refresh();picker.querySelector('[data-photo-file]').focus()}
+const photoDialog=$('photoDialog'),photoStage=$('photoStage'),photoLarge=$('photoLarge'),photoActual=$('photoActual');
+document.addEventListener('click',e=>{const trigger=e.target.closest('[data-photo-view]');if(!trigger)return;const image=trigger.querySelector('img'),src=image?.getAttribute('src');if(!isPhoto(src))return;$('photoTitle').textContent=image.alt;photoLarge.alt=`放大的${image.alt}`;photoLarge.src=src;photoActual.setAttribute('aria-pressed','false');photoStage.classList.remove('actual');photoDialog.showModal();photoStage.scrollTo(0,0)});
+photoActual.onclick=()=>photoActual.setAttribute('aria-pressed',String(photoStage.classList.toggle('actual')));
+photoDialog.onclose=()=>photoLarge.removeAttribute('src');
+const baseStudents=[['01','林小禾'],['02','陈明宇'],['03','赵子宁'],['04','周书言'],['05','许安然'],['06','沈知夏']];
+const profile=(answers,summary,practice,decision)=>({answers,summary,practice,decision});
+const answer=(text,result,evidence)=>({text,result,evidence});
+const supplement='需要针对性补练',pass='可通过，后续抽查',unclear='证据不足，需复查';
+const baseTasks={
+ equation:{title:'一元一次方程 · 应用练习',unit:'一元一次方程',questions:[['根据题意列式','打印店收取 4 元服务费，每页 2 元。共付 20 元，打印了多少页？请先列方程。'],['移项与验算','解方程 3x + 5 = 20，并把结果代回原式检验。']], submissions:{
+ '01':profile([answer('设打印了 x 页。2x = 20，x = 10。','疑似漏掉固定量','写出了每页费用 × 页数，但等式左边没有 4 元服务费。'),answer('3x = 20 − 5 = 15，所以 x = 5。代入：3 × 5 + 5 = 20。','本题表现符合要求','移项和代入检验正确。')],'第 1 题漏列固定费用，第 2 题能正确求解并检验。当前更值得复查的是列式，不是方程求解。','先给两道「固定费用＋单价 × 数量」的列式题，再做一道不同情境的复查题。',supplement),
+ '02':profile([answer('4 + 2x = 20，2x = 16，所以 x = 8。','本题表现符合要求','等量关系完整，求解正确。'),answer('3x = 20 + 5 = 25，所以 x = 25/3。代回左边得 30。','疑似移项符号错误','将 +5 移到右侧仍写成 +5，且已算出代回得 30，却未据此更正。')],'第 1 题能正确列式，第 2 题在移项和验算后的更正环节出现错误。','做一道从 x + a = b 写出等式两边同减 a 的题，再用代回结果检查另一道方程。',supplement),
+ '03':profile([answer('设打印 x 页。4 + 2x = 20，因此打印了 8 页。','本题表现符合要求','固定费用与按页费用均已列出。'),answer('两边减 5：3x = 15，x = 5。代回为 20。','本题表现符合要求','有等式变形依据，也完成了代入。')],'两题达到本次要求；只说明本次表现，不等同于长期掌握。','暂不加量。下次换一个计费情境抽查列式。',pass),
+ '04':profile([answer('8 页。','证据不足','答案数值正确，但未写列式，看不出如何处理固定费用。'),answer('x = 5。','证据不足','只有结果，没有等式变形和验算过程。')],'两题结果正确，但不能依据结果判断使用了什么方法。','先请学生补写第 1 题等量关系和第 2 题验算，不急于补派整套题。',unclear),
+ '06':profile([answer('设总页数为 x。2x + 4 = 20，所以 x = 8。','本题表现符合要求','列式完整，结果正确。'),answer('先减 5，x = 5。','未完成检验','有求解方向，但没有按题目要求代回检验。')],'列式正确；第 2 题的验算步骤未交，先补证据。','补写第 2 题代入检验，再完成一道「找出错误解」的短练习。',unclear)
+ }},
+ geometry:{title:'相交线与平行线 · 图形推理',unit:'相交线与平行线',questions:[['区分对顶角与邻补角','两条直线相交。一个角是 65°，求它的对顶角和邻补角，分别说明依据。'],['平行线判定','两条直线被第三条直线所截，一对同位角都是 70°，能否判定两直线平行？为什么？']],submissions:{
+ '01':profile([answer('对顶角 65°，因为对顶角相等；邻补角 115°，因为互补。','本题表现符合要求','两个角的数值与依据正确。'),answer('能。同位角相等，两直线平行。','本题表现符合要求','能正确引用判定。')],'本次能区分两类角，也能用同位角相等判定平行。','暂不加量。后续改变图形位置后抽查一次。',pass),
+ '03':profile([answer('对顶角 115°，邻补角 65°。','疑似混淆角的位置','两个数值次序颠倒，又缺少位置和性质的文字依据。'),answer('能。同位角相等。','本题表现符合要求','判断和理由与题设一致。')],'第 1 题把两类角的数值写反；需用图形复查是认错位置还是写反答案。','画交叉图并分别圈出对顶角、邻补角，再各算一次。',supplement),
+ '05':profile([answer('对顶角 65°。邻补角 180° − 65° = 115°。','基本符合要求','数值正确；对顶角未写依据。'),answer('不能，要先知道这两条线平行。','疑似混淆性质与判定','把已知平行推同位角相等的方向，当成了使用判定的前提。')],'第 2 题更值得复查：给了角相等，仍认为必须先知道平行。','比较两道题：一道从平行推角，一道从角相等判平行。分别写出已知和结论。',supplement)
+ }}
+};
+const otherTasks={
+ equation:{...baseTasks.equation,submissions:{
+ '01':profile([answer('设打印 x 页，4 + 2x = 20，得 x = 8。','本题表现符合要求','方程包含固定服务费，求解正确。'),answer('3x = 15，x = 5。','未完成检验','结果正确，但没有代回原式。')],'能正确建立等量关系；本次缺少验算步骤。','补写代入检验，再判断一道给出的解是否正确。',unclear),
+ '02':profile([answer('用 20 − 4，剩下 16 元，每页 2 元，所以 8 页。','缺少方程','算术推理正确，但未按题目要求写方程。'),answer('3x + 5 = 20，3x = 15，x = 5，代回是 20。','本题表现符合要求','求解和代回均正确。')],'会用算术找关系，需确认能否将关系写成方程。','把第 1 题的算术式改写成含未知数的等式。',unclear),
+ '04':profile([answer('2x + 4 = 20，所以 x = 8。','本题表现符合要求','包含两种费用，求解正确。'),answer('等式两边减 5：3x = 15，两边除以 3 得 x = 5。代回得 20。','本题表现符合要求','有步骤和检验。')],'本次两道题都达到要求。','暂不加量，下次换情境抽查。',pass)
+ }},
+ geometry:{...baseTasks.geometry,pendingAI:['02'],submissions:{
+ '02':profile([answer('对顶角是 65°，邻补角是 115°，因为相邻两角和 180°。','基本符合要求','数值正确，但还可以补充对顶角相等的依据。'),answer('能，因为同位角相等。','本题表现符合要求','使用了同位角相等的判定。')],'答题方向正确，对顶角的文字依据还可补全。','补写「对顶角相等」，暂不另派题。',pass),
+ '03':profile([answer('对顶角 65°，邻补角 115°。对顶角相等，邻补角互补。','本题表现符合要求','数值和依据均正确。'),answer('能判定平行，同位角都是 70°，所以同位角相等。','本题表现符合要求','指出了相等的已知条件。')],'本次会求两类角，也能用同位角判定平行。','暂不加量，换图形再抽查。',pass)
+ }}
+};
+const classes={g7c2:{name:'七年级 2 班',students:baseStudents,tasks:{equation:{...baseTasks.equation,pendingAI:['06']},geometry:{...baseTasks.geometry,pendingAI:['05']}}},g7c3:{name:'七年级 3 班',students:[['01','顾思远'],['02','苏予桐'],['03','陆知行'],['04','蒋可欣'],['05','唐若宁']],tasks:otherTasks}};
+const oldStorageKey='homework-class-review-demo.v1',storageKey='homework-class-review-demo.v2',sessionKey='homework-class-review-demo.session';
+const initial=()=>({reviews:{'g7c2:equation:03':{decision:pass,remark:'本次列式与验算都有依据，下次换情境再抽查。'}},enabled:{},drafts:{},submissions:{},feedback:{},bank:{},assigned:{},knowledge:{},learning:{},diagnosisEvidence:{}});
+let db=initial(), durable=true;
+function storageNotice(){$('storageWarning').hidden=durable}
+try{const raw=localStorage.getItem(storageKey);if(raw){const data=JSON.parse(raw);if(data?.reviews&&data.enabled)db={...db,...data}}else{const legacy=JSON.parse(localStorage.getItem(oldStorageKey)||'null');for(const field of ['reviews','enabled'])for(const [id,value] of Object.entries(legacy?.[field]||{})){if(/^(equation|geometry):0[1-6]$/.test(id))db[field][`g7c2:${id}`]=value}}localStorage.setItem(storageKey,JSON.stringify(db))}catch{durable=false}
+function commit(){if(durable)try{localStorage.setItem(storageKey,JSON.stringify(db))}catch{durable=false;storageNotice()}return durable}
+function saveNewRecord(collection,id,entry,hasPhoto){
+ collection[id]=entry;
+ if(!hasPhoto||!durable)return commit();
+ try{localStorage.setItem(storageKey,JSON.stringify(db));return true}catch{delete collection[id];flash('浏览器无法再保存照片。请减少本次照片或改用文字，本次内容未保存。');return null}
+}
+const accounts=new Map([['teacher',{role:'teacher'}]]);
+for(const [groupId,group] of Object.entries(classes))for(const [id,name] of group.students)accounts.set(`s${groupId.at(-1)}${id}`,{role:'student',groupId,id,name});
+let currentUser='',myTaskId='';
+function readSession(){try{const session=JSON.parse(sessionStorage.getItem(sessionKey));return accounts.has(session?.user)?session:null}catch{return null}}
+function saveSession(){try{sessionStorage.setItem(sessionKey,JSON.stringify({user:currentUser,learner:learnerKey,taskId,myTaskId,view:teacherPage,course}))}catch{}}
+function clearSession(){try{sessionStorage.removeItem(sessionKey)}catch{}}
+let classId='',taskId='',studentId='',learnerKey='',tasks={},toastTimer;
+const recordKey=(group,task,id)=>`${group}:${task}:${id}`;
+const key=(id=studentId)=>recordKey(classId,taskId,id);
+const readAnswer=value=>({text:typeof value==='string'?value:typeof value?.text==='string'?value.text:'',photo:isPhoto(value?.photo)?value.photo:''});
+const originalAnswer=a=>`${a?.text?`<p class="answer">${esc(a.text)}</p>`:''}${photoFigure(a?.photo,true,answerPhotoLabel)}`;
+function getSubmission(groupId,task,id){const local=db.submissions[recordKey(groupId,task,id)];return local?{answers:local.answers.map(readAnswer),submittedAt:local.submittedAt}:classes[groupId]?.tasks[task]?.submissions[id]}
+const state=id=>!getSubmission(classId,taskId,id)?'missing':db.reviews[key(id)]?'reviewed':'pending';
+function displayStatus(id){return db.feedback[key(id)]?['已反馈','ok']:styles[state(id)]}
+const styles={missing:['未提交',''],pending:['待复核','wait'],reviewed:['已复核','ok']};
+const isAI=(id=studentId)=>Boolean(tasks[taskId]?.submissions[id])&&(!tasks[taskId].pendingAI?.includes(id)||Boolean(db.enabled[key(id)]));
+function flash(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3800)}
+function reviewChanged(){if(!taskId||!studentId||$('reviewForm').hidden)return false;const saved=db.reviews[key()];return $('decision').value!==(saved?.decision||'')||$('remark').value!==(saved?.remark||'')}
+function allowLeave(){const changed=accounts.get(currentUser)?.role==='student'?studentChanged():reviewChanged();return !changed||window.confirm('有尚未保存的修改。确定放弃修改并离开？')}
+const isFree=(task,i)=>Boolean(task.paper?.questions?.[i]?.free);
+const taskCount=task=>task.questions.reduce((n,_,i)=>n+Number(!isFree(task,i)),0);
+const taskCountLabel=task=>{const n=taskCount(task);return n?`${n} 题${n<task.questions.length?' · 含自由段落':''}`:'自由段落'};
+function taskLabels(task){let number=0;return task.questions.map((_,i)=>isFree(task,i)?`自由段落 ${i+1}`:`第 ${++number} 题`)}
+function renderAI(sub,task){const local=Boolean(sub.submittedAt),ready=!local&&isAI();$('accept').hidden=!ready;
+ $('insight').innerHTML=local?'<h3>学生提交的答卷</h3><p class="small muted">这份答卷没有 AI 评价。教师可根据原始作答复核。</p>':ready?`<h3>AI 辅助评价 · 模拟结果</h3><p>${esc(sub.summary)}</p><p><b>建议下一步：</b>${esc(sub.practice)}</p><p class="small muted">仅基于本份作答，待教师复核，不给学生定级。</p>`:'<h3>还未生成 AI 辅助评价</h3><p class="small muted">可先直接复核，或查看这份作答的模拟评价。</p><button type="button" class="btn" id="runAI">生成模拟评价</button>';
+ const labels=taskLabels(task);$('questions').innerHTML=task.questions.map(([tag,prompt,photo],i)=>{const a=sub.answers[i],original=`<p><b>学生原始作答</b></p>${originalAnswer(a)||'<p class="muted">本段未作答。</p>'}`;return `<article class="question"><div class="question-head"><span class="small muted">${labels[i]} · ${esc(tag)}</span><h3>${esc(prompt||'照片题')}</h3>${photoFigure(photo)}</div>${local?`<div class="detail-body original-answer">${original}</div>`:`<div class="compare"><section class="original-answer">${original}</section><section><p><b>AI 逐题判断（示例）</b></p>${ready?`<p><span class="pill ai">${esc(a.result)}</span></p><p>${esc(a.evidence)}</p>`:'<p class="muted">暂无 AI 评价。</p>'}</section></div>`}</article>`}).join('')}
+function renderDetail(){const task=tasks[taskId],sub=getSubmission(classId,taskId,studentId),person=learners.get(learnerKey);$('personName').textContent=task.title;$('personMeta').textContent=`${person.label} · ${task.unit}`;$('detail').hidden=!sub;$('reviewForm').hidden=!sub;$('emptyDetail').hidden=Boolean(sub);const [label,color]=displayStatus(studentId);$('personStatus').textContent=label;$('personStatus').className=`pill ${color}`;
+ if(!sub){$('emptyDetail').textContent='该生尚未提交本次作业，没有原答可复核。';for(const id of ['questions','insight','reviewReference'])$(id).replaceChildren();$('decision').value='';$('remark').value='';$('publishFeedback').disabled=true;return}
+ renderAI(sub,task);renderReviewReference(sub,task);const saved=db.reviews[key()];$('decision').value=saved?.decision||'';$('remark').value=saved?.remark||'';markReview()}
+function selectLearner(next='',preferredTask=''){
+ const person=learners.get(next);learnerKey=person?next:'';classId=person?.group||'';studentId=person?.id||'';tasks=person?tasksFor(classId,studentId):{};taskId=Object.hasOwn(tasks,preferredTask)?preferredTask:'';$('learnerPick').value=learnerKey;
+ if(taskId)renderDetail();else{for(const id of ['questions','insight','reviewReference'])$(id).replaceChildren();$('reviewForm').hidden=true}
+ renderLearner();
+}
+function enterWorkspace(session,focus=true){
+ currentUser=session.user;const account=accounts.get(currentUser),teacher=account.role==='teacher';
+ $('loginView').hidden=true;$('app').hidden=!teacher;$('studentApp').hidden=teacher;$('teacherNav').hidden=!teacher;$('accountBar').hidden=false;$('loginError').textContent='';
+ $('brandTitle').textContent=teacher?'作业簿':'作业簿 · 学生端';$('accountName').textContent=teacher?'演示教师 · 数学':account.name;
+ if(teacher){resetAssignment();selectLearner(session.learner,session.taskId);course=validCourse(session.course);const address=pageFromAddress(),resume=['knowledge','bank'].includes(session.view)?session.view:session.view==='review'&&taskId?'review':'plan',view=!address||address===topPage(resume)?resume:address;showTeacherPage(view,false,true);if(focus)(view==='plan'?$('learnerPick'):$('teacherNav').querySelector('[aria-current]')).focus()}
+ else{const group=classes[account.groupId],available=tasksFor(account.groupId,account.id);myTaskId=Object.hasOwn(available,session.myTaskId)?session.myTaskId:Object.keys(available)[0];$('studentContext').textContent=`${group.name} / ${account.name} · 学号 ${account.id}`;renderStudent();if(focus)$('studentTasks').querySelector('[aria-pressed=true]').focus()}
+ saveSession();
+}
+const learners=new Map(Object.entries(classes).flatMap(([group,g])=>g.students.map(([id,name])=>[`${group}:${id}`,{group,id,name,label:`${name} · ${g.name} · 学号 ${id}`}])));
+setOptions('learnerPick',[...learners].map(([key,p])=>[key,p.label]),'请选择学生');
+$('learnerPick').onchange=e=>{const next=e.target.value;if(next===learnerKey)return;if(!allowLeave()||!allowReplaceAssignment('切换学生将清空当前未布置的草稿。确定切换？')){e.target.value=learnerKey;return}resetAssignment();selectLearner(next);course=validCourse();showTeacherPage('plan');};
+$('insight').onclick=e=>{if(!e.target.closest('#runAI')||!studentId)return;const sub=tasks[taskId].submissions[studentId];db.enabled[key()]=true;const kept=commit();renderAI(sub,tasks[taskId]);renderReviewReference(sub,tasks[taskId]);$('accept').focus();flash(kept?'已载入这份作业的模拟评价':'已载入模拟评价，刷新后不保留')};
+function sameReview(a,b){return Boolean(a&&b&&a.decision===b.decision&&a.remark===b.remark)}
+function markReview(){const changed=reviewChanged(),saved=db.reviews[key()],sent=db.feedback[key()],same=sameReview(saved,sent);$('reviewState').textContent=changed?'有未保存修改':same?'已发送反馈':saved?(sent?'已保存修改，学生仍看到上一版':'已保存复核，尚未发送'):'尚未保存复核';$('publishFeedback').disabled=changed||!saved||same;$('publishFeedback').textContent=sent?'更新反馈':'发送反馈'}
+$('decision').onchange=markReview;$('remark').oninput=markReview;
+$('accept').onclick=()=>{const sub=tasks[taskId]?.submissions[studentId];if(!sub||!isAI())return;$('decision').value=sub.decision;if(!$('remark').value.trim())$('remark').value=sub.practice;markReview();$('decision').focus()};
+$('reviewForm').onsubmit=e=>{e.preventDefault();if(!studentId||!getSubmission(classId,taskId,studentId)||!$('decision').value)return;db.reviews[key()]={decision:$('decision').value,remark:$('remark').value.trim()};const kept=commit();renderDetail();renderLearner();flash(kept?'已保存本次复核':'本次复核仅保存在本页，刷新后不保留')};
+$('publishFeedback').onclick=()=>{const saved=db.reviews[key()];if(!getSubmission(classId,taskId,studentId)||!saved||reviewChanged()||sameReview(saved,db.feedback[key()]))return;db.feedback[key()]={...saved};const kept=commit();renderDetail();renderLearner();flash(kept?'反馈已发送，学生端可查看':'反馈已在本页发送，刷新后不保留')};
+
+const myAccount=()=>accounts.get(currentUser);
+const myKey=(task=myTaskId)=>{const {groupId,id}=myAccount();return recordKey(groupId,task,id)};
+const mySubmission=(task=myTaskId)=>{const {groupId,id}=myAccount();return getSubmission(groupId,task,id)};
+let studentEdits=[];
+const studentFields=()=>[...$('studentQuestions').querySelectorAll('textarea')];
+const studentBusy=()=>studentEdits.some(item=>item.photoBusy);
+function studentChanged(){const saved=db.drafts[myKey()]||[];return studentBusy()||studentFields().some((field,i)=>{const previous=readAnswer(saved[i]);return field.value!==previous.text||studentEdits[i].photo!==previous.photo})}
+function updateStudentDraftState(){const busy=studentBusy();$('saveStudentDraft').disabled=busy;$('submitStudent').disabled=busy;$('draftState').textContent=busy?'正在处理照片，请稍候':studentChanged()?'有未保存修改':db.drafts[myKey()]?(durable?'草稿已保存':'草稿仅保存在本页'):'尚未保存草稿'}
+function storeStudentAnswers(answers,submit){const id=myKey(),previous=db.drafts[id];
+ if(submit){db.submissions[id]={answers,submittedAt:new Date().toISOString()};delete db.drafts[id]}
+ else if(answers.some(a=>a.text.trim()||a.photo))db.drafts[id]=answers;else delete db.drafts[id];
+ if(!answers.some(a=>a.photo)&&!previous?.some(a=>isPhoto(a?.photo)))return commit();
+ try{localStorage.setItem(storageKey,JSON.stringify(db));durable=true;storageNotice();return true}catch{
+  if(submit)delete db.submissions[id];if(previous)db.drafts[id]=previous;else delete db.drafts[id];
+  $('studentError').textContent=`浏览器无法保存照片，本次${submit?'未提交，答卷仍可编辑':'草稿未保存，已保存的草稿未改动'}。请裁剪、减少照片，或改用文字后重试。`;return null;
+ }
+}
+function studentStatus(task){return mySubmission(task)?(db.feedback[myKey(task)]?['已反馈','ok']:['已提交','ok']):db.drafts[myKey(task)]?['草稿','wait']:['待完成','wait']}
+function renderStudentList(){const entries=Object.entries(tasksFor(myAccount().groupId,myAccount().id)),submitted=entries.filter(([id])=>mySubmission(id)).length;$('studentCounts').textContent=`${entries.length-submitted} 份待交 · ${submitted} 份已交`;
+ $('studentTasks').innerHTML=entries.map(([id,task])=>{const [label,color]=studentStatus(id);return `<li class="student-task"><button type="button" class="student" data-task="${id}" aria-pressed="${id===myTaskId}"><span><span class="student-task-title">${esc(task.title)}</span><span class="student-task-meta small muted">${esc(task.kind?`${task.kind} · `:'')}${taskCountLabel(task)} · ${esc(task.unit)}</span></span><span class="pill ${color}">${label}</span></button></li>`}).join('');
+}
+function renderStudent(){const task=tasksFor(myAccount().groupId,myAccount().id)[myTaskId],sub=mySubmission(),stored=db.drafts[myKey()],feedback=sub&&db.feedback[myKey()],receipt=$('studentReceipt');
+ renderStudentList();$('studentTaskTitle').textContent='作业详情';$('studentDownloadStatus').textContent='';$('studentTaskMeta').textContent=task.kind?`${task.kind}${task.due?` · 截止 ${dateLabel(task.due)}`:''}${task.goals?.length?`｜练习目标：${task.goals.join('、')}`:''}`:task.unit;
+ const [label,color]=studentStatus(myTaskId);$('myTaskStatus').textContent=label;$('myTaskStatus').className=`pill ${color}`;
+ receipt.hidden=!sub;receipt.textContent=sub?(sub.submittedAt?`已提交于 ${new Date(sub.submittedAt).toLocaleString('zh-CN',{hour12:false})}。答卷已锁定。`:'已提交的演示答卷。当前仅供查看。'):'';
+ $('studentAnswerHelp').hidden=Boolean(sub);studentEdits=sub?[]:task.questions.map((_,i)=>readAnswer(stored?.[i]));
+ const labels=taskLabels(task),sheet=$('studentQuestions');sheet.innerHTML=StudentPaper.markup(StudentPaper.fromTask(task));
+ sheet.querySelectorAll('.exam-section li').forEach((row,i)=>{row.dataset.answerIndex=i;
+  const image=row.querySelector('.exam-stem img');if(image)image.outerHTML=photoFigure(image.getAttribute('src'),true,image.alt);
+  row.querySelector('.exam-writing')?.remove();
+  const free=isFree(task,i),label=free?'本段':labels[i],answer=sub&&originalAnswer(sub.answers[i]);
+  const response=sub?(answer?`<div class="student-response original-answer"><p><b>我的作答</b></p>${answer}</div>`:''):`<div class="student-response"><label class="field">${free?'本段作答（有题目时填写）':`${label}作答`}<textarea rows="3" maxlength="1200" placeholder="写出过程和答案，也可只上传照片"></textarea></label><div class="photo-picker" data-answer-photo>${photoControls(label)}</div></div>`;
+  row.insertAdjacentHTML('beforeend',response);
+ });
+ studentFields().forEach((field,i)=>{const item=studentEdits[i];field.value=item.text;renderPhotoPicker(field.closest('[data-answer-index]').querySelector('[data-answer-photo]'),item)});$('studentError').textContent='';$('studentActions').hidden=Boolean(sub);updateStudentDraftState();
+ $('studentFeedback').hidden=!feedback;$('feedbackDecision').textContent=feedback?.decision||'';$('feedbackRemark').textContent=feedback?.remark||'';
+}
+$('studentPaperDownload').onclick=()=>{const account=myAccount();if(account?.role!=='student')return;const task=tasksFor(account.groupId,account.id)[myTaskId];if(!task?.questions?.length)return;downloadPaper(StudentPaper.fromTask(task));$('studentDownloadStatus').textContent='已请求下载 HTML 空白卷，打开后可打印或保存为 PDF。'};
+$('studentTasks').onclick=e=>{const next=e.target.closest('button[data-task]')?.dataset.task;if(myAccount()?.role!=='student'||!next||next===myTaskId||!allowLeave())return;myTaskId=next;renderStudent();saveSession();$('studentTasks').querySelector('[aria-pressed=true]').focus()};
+const studentEditable=()=>myAccount()?.role==='student'&&!mySubmission();
+function studentEdited(){$('studentError').textContent='';updateStudentDraftState()}
+$('studentQuestions').oninput=e=>{if(e.target.matches('textarea'))studentEdited()};
+$('studentQuestions').onchange=e=>{const field=e.target,file=field.matches('[data-photo-file]')&&field.files[0];if(!file||!studentEditable())return;
+ const item=studentEdits[field.closest('[data-answer-index]').dataset.answerIndex],picker=field.closest('[data-answer-photo]');field.value='';
+ choosePhoto(file,item,()=>picker.isConnected?picker:null,studentEdited);
+};
+$('studentQuestions').onclick=e=>{const clear=e.target.closest('[data-photo-clear]');if(!clear||!studentEditable())return;clearPhoto(studentEdits[clear.closest('[data-answer-index]').dataset.answerIndex],clear.closest('[data-answer-photo]'),studentEdited)};
+$('saveStudentDraft').onclick=()=>{if(!studentEditable()||studentBusy())return;
+ const fields=studentFields(),answers=fields.map((field,i)=>readAnswer({text:field.value,photo:studentEdits[i].photo})),kept=storeStudentAnswers(answers,false);if(kept===null)return;
+ if(!db.drafts[myKey()])fields.forEach(field=>field.value='');renderStudentList();const [label,color]=studentStatus(myTaskId);$('myTaskStatus').textContent=label;$('myTaskStatus').className=`pill ${color}`;studentEdited();if(label!=='草稿')$('draftState').textContent='没有待保存的草稿';
+};
+$('studentForm').onsubmit=e=>{e.preventDefault();if(!studentEditable()||studentBusy())return;
+ const task=tasksFor(myAccount().groupId,myAccount().id)[myTaskId],fields=studentFields(),answers=fields.map((field,i)=>readAnswer({text:field.value.trim(),photo:studentEdits[i].photo})),empty=answers.findIndex((a,i)=>!isFree(task,i)&&!a.text&&!a.photo);
+ if(empty!==-1){$('studentError').textContent=`${taskLabels(task)[empty]}尚未作答，请写文字或添加照片。也可先保存草稿。`;fields[empty].focus();return}
+ if(!answers.some(a=>a.text||a.photo)){$('studentError').textContent='请至少填写一处作答或添加一张照片。';fields[0]?.focus();return}
+ if(!window.confirm('提交后每题的文字和照片都将锁定，无法再修改。确定提交？'))return;
+ const kept=storeStudentAnswers(answers,true);if(kept===null)return;renderStudent();$('studentTasks').querySelector('[aria-pressed=true]').focus();flash(kept?'已提交作业，教师端可查看':'已在本页提交，刷新后不保留');
+};
+storageNotice();
+$('loginForm').onsubmit=e=>{e.preventDefault();const user=$('loginUser').value.trim();if(!accounts.has(user)||$('loginPassword').value!=='demo123'){$('loginError').textContent='账号或密码不正确，请使用下方演示账号。';$('loginPassword').focus();return}$('loginForm').reset();enterWorkspace({user})};
+$('quickLogins').onclick=e=>{const user=e.target.closest('button[data-user]')?.dataset.user;if(currentUser||!accounts.has(user))return;enterWorkspace(user==='teacher'?{user}:{user,myTaskId:'geometry'})};
+for(const id of ['loginUser','loginPassword'])$(id).oninput=()=>{$('loginError').textContent=''};
+$('logout').onclick=()=>{if(!allowLeave()||(myAccount()?.role==='teacher'&&!allowReplaceAssignment('退出会清空未布置的作业内容。确定退出？')))return;clearSession();if(pageFromAddress())history.replaceState(null,'',location.href.split('#')[0]);currentUser='';myTaskId='';studentEdits=[];$('app').hidden=true;$('studentApp').hidden=true;$('teacherNav').hidden=true;$('accountBar').hidden=true;$('accountName').textContent='';$('brandTitle').textContent='作业簿 · 师生演示';$('loginView').hidden=false;$('otherLogin').open=false;$('loginForm').reset();$('loginError').textContent='';selectLearner();course=validCourse();resetAssignment();$('bankForm').reset();$('bankEntry').open=false;for(const id of ['studentTasks','studentQuestions','bankCards','suiteCards','assignQuestions','assignPreview','assignedHistory','practiceQuestion','practiceSource','practiceQuote','practiceCriterion','assignContext','assignRecipient','personName','personMeta'])$(id).replaceChildren();for(const id of ['studentContext','studentCounts','studentTaskTitle','studentTaskMeta','myTaskStatus','studentReceipt','studentError','draftState','feedbackDecision','feedbackRemark'])$(id).textContent='';$('studentFeedback').hidden=true;$('toast').hidden=true;$('quickLogins').querySelector('button').focus()};
+
+// 单元知识、题库与布置：题库中的答案仅渲染在教师界面。
+const units={equation:'一元一次方程',geometry:'相交线与平行线'};
+const knowledgeChapters={
+ equation:{book:'七年级上册 · 第五章 一元一次方程',page:'课标正文第 59 页｜数与代数 · 方程与不等式 · 方程与方程组',standard:'根据具体问题中的数量关系列方程，理解方程与解的意义，经历估计方程解的过程；用等式的基本性质变形并解一元一次方程；根据实际意义检验解是否合理。',sections:{e1:'5.1 方程',e2:'5.2 解一元一次方程',e3:'5.3 实际问题与一元一次方程'}},
+ geometry:{book:'七年级下册 · 第七章 相交线与平行线',page:'课标正文第 64–65、67–68 页｜图形与几何 · 图形的性质、图形的变化',standard:'理解相交、垂直和平行中的核心概念，识别同位角、内错角、同旁内角；掌握有关基本事实，探索平行线的判定和性质，会画有关的垂线、平行线；结合实例区分命题的条件和结论，认识平移并探索其基本性质。课标将了解平行线性质定理Ⅰ的证明标为选学，不把它当作本演示的必做要求。',sections:{g1:'7.1 相交线',g2:'7.2 平行线',g3:'7.3 定义、命题、定理',g4:'7.4 平移'}}
+};
+const basePoints={
+ equationConcept:{unit:'equation',section:'e1',name:'方程、一元一次方程和方程的解',goal:'识别方程和一元一次方程，能通过估计和代入验证理解方程的解。',content:'含有未知数的等式叫作方程。整式方程化简后若只有一个未知数，且未知数的最高次数是 1，就是一元一次方程，可写成 ax = b（a ≠ 0）的形式。使方程两边相等的未知数的值是方程的解。可以先用简单数值试算，缩小解的范围，再代入验证。',criterion:'能区分代数式与方程；判断是否一元一次时检查化简后的式子；判解时比较原式两边。',mistake:'把含 x 的式子都叫作方程，或认为两边都有 x 就不是一元一次方程。',example:['3x + 1、3x + 1 = 8.5、x² = 4，哪些是方程？试一试一元一次方程的解。','后两个是方程，只有 3x + 1 = 8.5 是一元一次方程。试 x = 2，左边是 7；试 x = 3，左边是 10。左边随 x 增大而增大，因此解在 2 和 3 之间。再试 x = 2.5，左边恰好是 8.5，验证成立。']},
+ balance:{unit:'equation',section:'e1',name:'等式变形与移项',goal:'用等式的基本性质解释变形，并用它理解后续解法中的移项。',content:'等式两边同时加或减同一个数（或式子），等式仍成立；两边同时乘同一个数，或同时除以同一个不为 0 的数，等式仍成立。解方程时要保持同解，不能两边同乘 0 后把所得等式当成等价方程。移项可用等式两边同加或同减来解释。',criterion:'检查等式两边是否做了相同的运算、除数是否为 0，以及移项后的符号是否正确。',mistake:'移项符号写反',example:['怎样从 5x − 8 = 12 得到 5x = 20？','等式两边同时加 8；再同除以 5，得 x = 4。']},
+ equationSolve:{unit:'equation',section:'e2',name:'解一元一次方程',goal:'按方程结构选择去分母、去括号、移项、合并同类项或系数化为 1。',content:'解方程不是背固定顺序。有分母时可以用分母的公倍数乘等式两边的每一项；去括号时按分配律处理符号；移项并合并同类项，把方程化为 ax = b（a ≠ 0），两边同除以 a。',criterion:'检查去分母是否乘到每一项，去括号和合并是否正确，最后是否两边同除以非零系数。',mistake:'去分母时漏乘没有分母的项；负号只分配给括号中的第一项。',example:['解 (x − 1)/2 + 1 = 4。','两边乘 2 得 x − 1 + 2 = 8，化简得 x = 7。左边代回为 4。']},
+ relation:{unit:'equation',section:'e3',name:'找等量关系并列式',goal:'从实际问题选未知数，并用等式表达数量关系。',content:'先弄清所求量及其单位，把有关量写成含已知数或未知数的式子，再依据等量关系列方程。计费中的固定量与变化量只是一个例子；还可依据总量、差量、倍数或行程等关系建模。',criterion:'看未知数表示什么、等号两边是否为同一种量、方程是否呈现题目中的完整等量关系。',mistake:'漏列固定费用',example:['一次寄件包含 8 元固定服务费，另按每千克 4 元收费，共付 26 元。寄件重多少千克？','设寄件重 x 千克。固定费＋按重量收取的费用＝总费用，所以 8 + 4x = 26，解得 x = 4.5；代回得 26 元，寄件重 4.5 千克。']},
+ check:{unit:'equation',section:'e3',name:'代入原式验算',goal:'区分方程的解是否成立，与这个解在实际问题中是否合理。',content:'把所得值代回原方程，比较左右两边；解应用题还要检查解是否符合题意，如人数须为非负整数、长度单位一致。即使方程两边相等，也不能跳过情境检验。',criterion:'题目要求验算时，看是否代回原式并比较两边；应用题还看是否检查取值限制并用情境作答。',mistake:'只写结果，未验算',example:['若 x 表示盒数，列式后得到 2x = 7，把 x = 3.5 当作“买了 3.5 盒”合适吗？','3.5 使方程两边相等，是方程的解；题设若只允许购买整盒，它就不是实际问题的可行答案。']},
+ angles:{unit:'geometry',section:'g1',name:'对顶角与邻补角',goal:'从边与顶点的位置识别两类角，并用性质说理。',content:'两条直线相交，位置相对且两边分别互为反向延长的两个角是对顶角，对顶角相等。有一条公共边、另两边互为反向延长的两个角是邻补角，和为 180°。互补只说明角度和，不一定有相邻的位置关系。',criterion:'先核对图上角的位置，再核对是用相等还是用 180° 减去已知角，不能只凭数值判断角的关系。',mistake:'把两类角的位置或数值弄反',example:['两直线相交，一个角为 67°，它的对顶角和任一邻补角分别是几度？','对顶角为 67°；邻补角为 180° − 67° = 113°。两类角应先按位置区分。']},
+ perpendicular:{unit:'geometry',section:'g1',name:'垂线、垂线段与点到直线的距离',goal:'理解垂直及其唯一性，会作垂线并找出点到直线的距离。',content:'两直线相交成直角时互相垂直。同一平面内，过一点有且只有一条直线与已知直线垂直。连接直线外一点与垂足的线段是垂线段；它比该点到直线上其他点的连线短，它的长度是点到直线的距离。可用三角板画垂线，也可在相应学习中用尺规作图。',criterion:'核对垂足是否在已知直线上，是否标明直角，以及答案是垂线段的长度而不是斜线段或整条直线。',mistake:'把任意连线长度当成点到直线的距离。',example:['点 P 在直线 l 外，PH 垂直 l 于 H，A 是 l 上不同于 H 的一点。PH = 3 cm，PA = 5 cm。P 到 l 的距离是多少？','3 cm。距离取垂线段 PH 的长度，不取斜线段 PA 的长度。']},
+ transversal:{unit:'geometry',section:'g1',name:'同位角、内错角与同旁内角',goal:'在两条直线被第三条直线所截的图形中识别三类角。',content:'识别先找准截线和两个交点。同位角处于两个交点的对应位置；内错角在两被截直线之间、截线两侧；同旁内角在两被截直线之间、截线同侧。角的位置关系本身不要求两条被截直线平行。',criterion:'看能否指出截线，再用角在内侧还是外侧、在截线同侧还是异侧说明位置。',mistake:'看两角大小相等就叫同位角，或把截线和被截直线看反。',example:['如图，两条直线被竖线所截。∠1 与 ∠2、∠3、∠4 分别是什么关系？','∠1 与 ∠2 在内侧且分居截线两侧，是内错角；∠1 与 ∠3 在内侧且同在截线右侧，是同旁内角；∠1 与 ∠4 各在对应交点的右下，是同位角。'],diagram:true},
+ parallelConcept:{unit:'geometry',section:'g2',name:'平行线的概念与画法',goal:'理解同一平面内的平行，并会过直线外一点画平行线。',content:'同一平面内，不相交的两条直线互相平行。过已知直线外一点，有且只有一条直线与已知直线平行；两条不同直线若都平行于同一条直线，则它们互相平行。可用三角板和直尺推画，或在相应学习中用尺规作图。',criterion:'确认讨论的是同一平面内的两条不同直线，所画直线经过指定点，不能仅凭两段线画得像就确认平行。',mistake:'把图上暂时没碰到的线段当成平行直线。',example:['同一平面内，不同直线 a、b 都与 c 平行。a 与 b 有什么关系？','a ∥ b。可用“平行于同一条直线的两条不同直线互相平行”说明。']},
+ parallel:{unit:'geometry',section:'g2',name:'平行线判定',goal:'从角的关系出发，说明哪两条直线平行。',content:'两条直线被第三条直线所截，同位角相等是判定平行的基本事实。还可从内错角相等或同旁内角互补判定平行，这两条判定可由基本事实推出。',criterion:'先辨明角的位置，再看条件是否满足相等或互补，结论应指出哪两条直线平行。',mistake:'把平行线的性质当成判定条件',example:['直线 a、b 被 c 所截，一对同旁内角分别为 72° 和 108°，能否判定 a ∥ b？','能。这对同旁内角的和为 180°，由同旁内角互补可判定 a ∥ b。']},
+ parallelProperties:{unit:'geometry',section:'g2',name:'平行线的性质',goal:'根据已知平行关系推出同位角、内错角或同旁内角的关系。',content:'两条平行直线被第三条直线所截，同位角相等、内错角相等、同旁内角互补。与判定的方向相反：性质是“已知平行求角关系”，判定是“已知角关系推平行”。',criterion:'写清哪两条线已知平行，所求角与已知角是哪一类角，再选用对应性质。',mistake:'没给出平行条件就套用性质，或把所有角都判成相等。',example:['a ∥ b，两直线被 c 所截。一对同旁内角中一个是 72°，另一个是多少？','108°。因为 a ∥ b，同旁内角互补，180° − 72° = 108°。']},
+ proposition:{unit:'geometry',section:'g3',name:'定义、命题、定理与证明',goal:'能区分概念定义、命题的条件和结论，并用事实、定理或反例说理。',content:'定义说明概念的含义；对一件事情作出判断的语句是命题，有真有假；经证明为真的命题中，用于进一步推理的称为定理。证明要从条件出发逐步推出结论；举一个满足条件却不满足结论的反例，就能否定相应的全称命题。互换条件和结论得到逆命题，其真假要另作判断。',criterion:'检查条件、结论是否写反；每一步有没有依据；反例是否满足原条件而不满足原结论。',mistake:'把测量或“看起来像”当作证明，或认为真命题的逆命题一定真。',example:['“两个角相等，那么这两个角是对顶角。”写出条件和结论，并判断真假。','条件是两个角相等；结论是两角为对顶角。假：画在不同顶点的两个 60° 角相等，却不是对顶角。']},
+ translation:{unit:'geometry',section:'g4',name:'平移及对应点的关系',goal:'用同一方向和同一距离移动图形，说明对应点之间的关系。',content:'平移是将图形上的所有点沿同一方向移动相同距离，不改变图形的形状和大小。对应点的连线平行或在同一条直线上，且长度相等。作图时先确定平移的方向和距离，再找对应点。',criterion:'逐点检查移动方向及距离是否一致，不能只看平移后形状大小是否一样。',mistake:'只保证移动距离相同，却把各点移到不同方向；把翻折当作平移。',example:['把三角形 ABC 向右平移 2 cm 得 A′B′C′。三个顶点分别怎样移动？','A、B、C 都向右移动 2 cm；AA′、BB′、CC′ 都长 2 cm，相应连线平行或在同一直线上。']}
+};
+// 编辑仅覆盖条目内容；删除只影响目录和新题录入，不移除稳定 ID 或旧引用。
+const knowledgeFields=[['name','标题',80],['goal','学习目标',300],['content','知识要点',1600],['criterion','作答证据',700],['mistake','易错提醒',500],['examplePrompt','自编例题',800],['exampleSolution','自编解法',1200]];
+const knowledgeValues=p=>({...p,examplePrompt:p.example[0],exampleSolution:p.example[1]});
+const knowledgeRecord=id=>db.knowledge?.[id];
+const isRemoved=id=>knowledgeRecord(id)?.deleted===true;
+function buildPoint(id){const base=basePoints[id],record=knowledgeRecord(id),values=knowledgeValues(base);for(const [key,,max] of knowledgeFields){const value=record?.fields?.[key];if(typeof value==='string'&&value.trim()&&value.length<=max)values[key]=value}
+ const section=record?.fields?.section;return {...base,...values,section:Object.hasOwn(knowledgeChapters[base.unit].sections,section)?section:base.section,example:[values.examplePrompt,values.exampleSolution]};
+}
+const points=Object.fromEntries(Object.keys(basePoints).map(id=>[id,buildPoint(id)]));
+const pointLabel=id=>`${points[id]?.name||'未知知识点'}${isRemoved(id)?'（已从目录删除）':''}`;
+const q=(point,level,minutes,prompt,answer,explanation,status='approved')=>({point,level,minutes,prompt,answer,explanation,status});
+const seedBank={
+ r1:q('relation','基础',3,'租用工具先付 6 元，每小时另付 3 元。共付 24 元。设使用 x 小时，列方程并求解。','6 + 3x = 24；x = 6','总费用由固定费用和按小时费用组成。'),
+ r2:q('relation','应用',5,'打包材料费 5 元，每盒点心 4 元。共付 33 元。购买几盒？请先写出等量关系。','5 + 4x = 33；7 盒','材料费加点心费等于总价。'),
+ b1:q('balance','基础',3,'解方程 4x + 7 = 23。先写明等式两边同减多少，再求解。','两边同减 7；x = 4','同减 7 得 4x = 16，两边除以 4。'),
+ b2:q('balance','应用',4,'小安把 2x − 3 = 9 写成 2x = 9 − 3。判断是否正确，说明理由并求解。','不正确；x = 6','两边应同加 3，得到 2x = 12。'),
+ c1:q('check','基础',3,'有人说 x = 4 是 2x + 3 = 13 的解。代入原式判断。','不是；左边为 11，右边为 13','左右两边不相等。','pending'),
+ a1:q('angles','基础',3,'两直线相交，其中一个角为 48°。求它的对顶角和邻补角，并说明依据。','48° 和 132°','对顶角相等；邻补角之和为 180°。'),
+ a2:q('angles','应用',4,'两直线相交形成四个角。已知其中两个相邻角分别是 x° 和 (2x + 30)°，求 x。','x = 50','相邻的这两个角为邻补角，x + 2x + 30 = 180。'),
+ p1:q('parallel','基础',3,'两条直线被另一条直线所截，已知一对同位角都为 55°。能判定它们平行吗？说明依据。','能','同位角相等，两直线平行。'),
+ p2:q('parallel','应用',4,'已知一对同位角分别为 72° 和 108°。能用“同位角相等”判定两直线平行吗？为什么？','不能','这两个角不相等，不满足所给判定条件。')
+};
+const suites={equation:{title:'方程小练习 · 列式与移项',items:['r1','b1']},geometry:{title:'几何小练习 · 角与平行',items:['a1','p1']}};
+const sampleEvidence={'g7c2:equation:01':['relation',0],'g7c2:equation:02':['balance',1],'g7c2:equation:06':['check',1],'g7c3:equation:01':['check',1],'g7c2:geometry:03':['angles',0],'g7c2:geometry:05':['parallel',1]};
+const bank=()=>({...seedBank,...db.bank});
+const approved=()=>Object.entries(bank()).filter(([,item])=>item.status==='approved');
+const dateLabel=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
+function tasksFor(group,id){return {...classes[group]?.tasks,...Object.fromEntries(Object.entries(db.assigned).filter(([,task])=>task.group===group&&(!id||task.recipients.includes(id))))}}
+function renderReviewReference(sub,task){const match=isAI()?sampleEvidence[key()]:null,point=match&&points[match[0]],box=$('reviewReference');box.replaceChildren();
+ if(point){const a=sub.answers[match[1]];box.innerHTML=`<div class="resource-card"><h3>知识点依据 · 模拟结果</h3><p>${esc(point.name)}｜${esc(a.result)}</p><p class="answer"><b>第 ${match[1]+1} 题原答：</b>${esc(a.text)}</p><p class="small muted">判断依据：${esc(point.criterion)}</p></div>`}
+ if(task.references?.some(ref=>ref.answer||ref.explanation)){const details=document.createElement('details');details.className='resource-card teacher-reference';details.innerHTML=`<summary>参考答案与解析（教师可见）</summary>${task.references.map((ref,i)=>`<p><b>第 ${i+1} 题：</b>${ref.answer?`参考答案：${esc(ref.answer)}`:''}${ref.answer&&ref.explanation?'｜':''}${ref.explanation?`解析：${esc(ref.explanation)}`:''}${!ref.answer&&!ref.explanation?'未填写参考答案或解析':''}</p>`).join('')}`;box.append(details)}
+}
+function setOptions(id,entries,placeholder){$(id).replaceChildren(...(placeholder===undefined?[]:[new Option(placeholder,'')]),...entries.map(([value,label])=>new Option(label,value)))}
+const pointOptions=(unit,activeOnly=false)=>Object.entries(points).filter(([id,p])=>(!unit||p.unit===unit)&&(!activeOnly||!isRemoved(id))).map(([id,p])=>[id,pointLabel(id)]);
+const teacherPages=['plan','review','knowledge','bank','assign'];
+let teacherPage='plan',course=validCourse(),deliveryContext='';
+function validCourse(raw={}){const grade=learnerKey&&raw?.grade==='g7'?'g7':'',subject=grade&&raw?.subject==='math'?'math':'',unit=subject&&Object.hasOwn(units,raw?.unit)?raw.unit:'',section=unit&&Object.hasOwn(knowledgeChapters[unit].sections,raw?.section)?raw.section:'';return {grade,subject,unit,section}}
+function scopeLabel({subject,unit,section}=course){return !subject?'未选科目':section?`七年级数学 / ${units[unit]} / ${knowledgeChapters[unit].sections[section]}`:unit?`七年级数学 / ${units[unit]}（单元）`:'七年级数学（科目综合）'}
+const scopeFields=[['grade','planGrade'],['subject','planSubject'],['unit','planUnit'],['section','planSection']];
+function renderPlan(){
+ const options=[[['g7','七年级']],[['math','数学']],Object.entries(units),Object.entries(knowledgeChapters[course.unit]?.sections||{})];
+ const enabled=[learnerKey,course.grade,course.subject,course.unit];
+ const prompts=['请选择年级','请选择科目','不限单元（科目综合）','不限章节（整个单元）'];
+ scopeFields.forEach(([key,id],i)=>{setOptions(id,enabled[i]?options[i]:[],enabled[i]?prompts[i]:['请先选学生','请先选年级','请先选科目','请先选单元'][i]);$(id).value=course[key];$(id).disabled=!enabled[i]});
+ $('planScopeText').textContent=course.subject?`${scopeLabel()} · ${approved().filter(([,q])=>inCourse(q)).length} 道已审题，可自编。`:learnerKey?'选定年级和科目后即可组卷。':'请先选择要布置作业的学生。';
+ $('planCompose').disabled=!learnerKey||!course.subject;$('planCompose').textContent=draftQuestions().length?'继续组卷':'进入组卷';
+ $('legacyScope').hidden=!learnerKey||!$('planPage').querySelector('.legacy-tools').open;
+}
+scopeFields.forEach(([key,id],index)=>{$(id).onchange=e=>{const next=validCourse({...Object.fromEntries(scopeFields.slice(0,index).map(([k])=>[k,course[k]])),[key]:e.target.value});if(next[key]!==course[key]&&allowReplaceAssignment('更改布置范围将清空当前未布置的草稿。确定更改？')){resetAssignment();course=next;if(teacherPage==='assign'){showTeacherPage('plan');$(id).focus();return}saveSession()}renderPlan()}});
+const learningFields=[
+ ['summary','当前学习状态','用一两句话概括近期表现、差异和当前重点。'],
+ ['scope','观察时段与学习目标','如：本周数学课和两次练习；目标是列出完整等量关系。'],
+ ['independent','能独立做到什么','写已确认无提示完成的表现；条件不明时注明。'],
+ ['supported','需要什么支持','写用过的提示、图示或示范，以及提供支持后发生了什么。'],
+ ['uncertain','困难与仍待确认的问题','区分已观察到的困难和尚未观察、证据不足的情况。'],
+ ['process','学习过程与变化','如：订正前后变化、解释思路、自查或求助；没有对照不判断进步。'],
+ ['observations','课堂观察、学生自述与其他依据','注明日期、来源和具体表现，区分学生自述与教师观察。'],
+ ['next','下一步教学安排与复查','写准备提供的支持、何时复查，以及怎样用无提示新题确认。']
+];
+const learningSample={summary:'在现有样例中，几何题能写出结论和依据；方程应用题曾漏列固定费用。当前优先复查列式。',scope:'七年级数学 · 两份虚构答卷。重点：费用关系、方程求解与验算、角的关系与平行判定。课堂和复测尚无记录。',independent:'答卷中有移项、代入检验及几何推理过程，但没有记录是否在无提示条件下完成，暂不认定能独立做到。',supported:'未记录提供过什么提示，也没有提示前后的对照。',uncertain:'一份答卷漏列 4 元服务费；尚不清楚是审题遗漏，还是未理解总费用的构成。不能据此判断其他情境或学科。',process:'方程第 2 题写出了验算；目前没有订正、后续变式或可比较的记录，无法判断变化。',observations:'依据为这两份虚构答卷的原答；无课堂观察、学生自述或其他测验记录。',next:'先请学生解释总费用由哪两部分组成；需要时用表格帮助区分固定量与变化量。下次换成不同计费情境，不给提示，查看能否独立列出完整等量关系。',refs:[['equation',0],['equation',1],['geometry',0],['geometry',1]]};
+const learningRecord=()=>db.learning[learnerKey]||(learnerKey==='g7c2:01'?learningSample:null);
+let openLearningFor='',learningEditStart='';
+function learningSources(){return Object.entries(tasks).flatMap(([id,task])=>{const sub=getSubmission(classId,id,studentId),labels=taskLabels(task);const answers=sub?.answers.flatMap((value,i)=>{const a=readAnswer(value);return (a.text.trim()||a.photo)&&labels[i]?[{id,i,label:labels[i],a}]:[]})||[];return answers.length?[{title:task.title,answers}]:[]})}
+function renderLearningProfile(){
+ const saved=learningRecord(),refs=new Set((saved?.refs||[]).map(r=>JSON.stringify(r))),evidence=learningSources().flatMap(({title,answers})=>answers.filter(({id,i})=>refs.has(JSON.stringify([id,i]))).map(({label,a})=>`<li><b>${esc(title)} · ${esc(label)}</b><div class="original-answer">${originalAnswer(a)}</div></li>`));
+ $('learnerProfileBody').innerHTML=saved?`<p class="learning-lead small muted">${saved===learningSample?'虚构示例 · 不是系统生成的诊断':`教师记录 · 更新于 ${esc(dateLabel(saved.updatedAt))}`}。仅教师端显示。</p><div class="learning-grid">${learningFields.map(([k,label],i)=>`<div${i===0?' class="learning-wide"':''}><h3>${label}</h3><p${saved[k]?'':' class="muted"'}>${esc(saved[k]||'未记录')}</p></div>`).join('')}</div><section class="learning-sources" style="margin-top:12px"><h3>引用的作答</h3>${evidence.length?`<ul>${evidence.join('')}</ul>`:'<p class="muted">未引用本地答卷。</p>'}<p class="small muted">原答只说明当时写下或拍下了什么；未交、未观察或证据不足，不等于不会。</p></section>`:'<p>尚未记录学习状态总结。</p><p class="small muted">可以综合课堂观察、阶段练习、订正和学生自述，写清观察范围、当前表现、仍待确认的问题及下一步。历史作业与试卷单独保留，不代替学习总结。</p>';
+ $('editLearnerProfile').textContent=saved?'编辑总结':'记录总结';$('learnerProfileBody').hidden=false;$('learnerProfileActions').hidden=false;$('learnerProfileForm').hidden=true;
+}
+function learningFormValue(){return {...Object.fromEntries(learningFields.map(([k])=>[k,$('learnerProfileForm').elements.namedItem(k).value.trim()])),refs:[...$('learnerProfileSources').querySelectorAll('input:checked')].map(input=>JSON.parse(input.value))}}
+function allowCloseLearning(){return $('learnerProfileForm').hidden||JSON.stringify(learningFormValue())===learningEditStart||window.confirm('学习状态总结有未保存的修改。确定放弃？')}
+$('openLearnerProfile').onclick=()=>{if(myAccount()?.role!=='teacher'||!learners.has(learnerKey))return;openLearningFor=learnerKey;$('learnerDialogPerson').textContent=learners.get(learnerKey).label;renderLearningProfile();$('learnerDialog').showModal()};
+$('closeLearnerProfile').onclick=()=>{if(allowCloseLearning())$('learnerDialog').close()};
+$('learnerDialog').oncancel=e=>{if(!allowCloseLearning())e.preventDefault()};
+$('learnerDialog').onclose=()=>{if($('learnerDialog').open)return;openLearningFor='';learningEditStart='';for(const id of ['learnerDialogPerson','learnerProfileBody','learnerProfileFields','learnerProfileSources','learnerProfileError'])$(id).replaceChildren();$('learnerProfileForm').hidden=true};
+$('editLearnerProfile').onclick=()=>{
+ const saved=learningRecord(),refs=new Set((saved?.refs||[]).map(r=>JSON.stringify(r))),groups=learningSources();
+ $('learnerProfileFields').innerHTML=learningFields.map(([k,label,hint],i)=>`<label class="field${i===0?' learning-wide':''}">${label}<textarea name="${k}" rows="3" maxlength="${i===0?240:1200}" placeholder="${esc(hint)}">${esc(saved?.[k]||'')}</textarea></label>`).join('');
+ $('learnerProfileSources').innerHTML=groups.length?groups.map(({title,answers})=>`<details><summary>${esc(title)}</summary>${answers.map(({id,i,label,a})=>{const ref=JSON.stringify([id,i]);return `<label><input type="checkbox" value="${esc(ref)}"${refs.has(ref)?' checked':''}><span>${esc(label)} · ${esc(a.text.slice(0,100))}${a.text.length>100?'…':''}${a.photo?'（含照片）':''}</span></label>`}).join('')}</details>`).join(''):'<p class="muted">暂无可引用的答卷。仍可记录其他观察。</p>';
+ $('learnerProfileError').textContent='';learningEditStart=JSON.stringify(learningFormValue());$('learnerProfileBody').hidden=true;$('learnerProfileActions').hidden=true;$('learnerProfileForm').hidden=false;$('learnerProfileForm').elements.namedItem('summary').focus();
+};
+$('cancelLearnerProfile').onclick=()=>{if(allowCloseLearning()){renderLearningProfile();$('editLearnerProfile').focus()}};
+$('learnerProfileForm').onsubmit=e=>{e.preventDefault();if(!$('learnerDialog').open||$('learnerProfileForm').hidden||myAccount()?.role!=='teacher'||openLearningFor!==learnerKey)return;
+ const record=learningFormValue();if(!learningFields.some(([k])=>record[k])){$('learnerProfileError').textContent='请至少填写一项学习状态，再保存。';$('learnerProfileForm').elements.namedItem('summary').focus();return}
+ db.learning[learnerKey]={...record,updatedAt:new Date().toISOString()};const kept=commit();renderLearner();renderLearningProfile();$('editLearnerProfile').focus();flash(kept?'学习状态总结已保存':'总结仅保留在本页，刷新后会丢失');
+};
+function renderLearner(){const person=learners.get(learnerKey),saved=person&&learningRecord(),entries=Object.entries(tasks),submitted=entries.filter(([id])=>getSubmission(classId,id,studentId)),reviewed=submitted.filter(([id])=>db.reviews[recordKey(classId,id,studentId)]).length;
+ $('learnerTitle').textContent=person?`${person.name} · 学生概况`:'学生概况';$('learnerHistory').hidden=!person;$('openLearnerProfile').hidden=!person;
+ $('openDiagnosis').hidden=!person;
+ const summary=saved?.summary;
+ $('learnerSummary').textContent=!person?'选择一名学生后，查看其学习状态和相关记录。':summary?`${saved===learningSample?'虚构示例：':''}${summary.length>88?summary.slice(0,88)+'…':summary}`:saved?'已有教师记录，打开可查看详细总结。':'尚未记录学习状态总结。';
+ $('learnerEvidence').textContent=person?`作业 ${entries.length} 份 · 已交 ${submitted.length} 份 · 已复核 ${reviewed} 份`:'';
+ $('learnerWorks').innerHTML=person?historyMarkup(entries.reverse()):'';
+ refreshLearningDashboard();
+}
+$('learnerWorks').onclick=historyClick;
+$('planCompose').onclick=()=>openTeacherPage('assign');$('backToPlan').onclick=()=>openTeacherPage('plan');
+ $('planPage').querySelector('.legacy-tools').ontoggle=()=>renderPlan();
+const topPage=view=>view==='knowledge'||view==='bank'?view:'plan';
+const pageAddress={plan:'#workspace',knowledge:'#knowledge',bank:'#bank'};
+function pageFromAddress(){return Object.keys(pageAddress).find(view=>pageAddress[view]===location.hash)}
+function syncPageAddress(view,replace=false){const hash=pageAddress[topPage(view)];if(hash!==location.hash)history[replace?'replaceState':'pushState'](null,'',hash)}
+function showTeacherPage(view,focus=false,replaceAddress=false){teacherPage=view;for(const page of teacherPages)$(page+'Page').hidden=page!==view;const top=topPage(view);$('teacherSidebar').hidden=top!=='plan';$('app').classList.toggle('resource-page',top!=='plan');for(const link of $('teacherNav').querySelectorAll('a')){if(link.dataset.view===top)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
+ if(top==='plan')renderPlan();if(view==='knowledge')renderKnowledge();if(view==='bank')renderBank();if(view==='assign'){$('assignContext').textContent=`仅布置给 ${learners.get(learnerKey).label}｜${scopeLabel()}${practice?' · 定向补练':''}`;renderAssignment()}
+ if(myAccount()?.role==='teacher'){syncPageAddress(view,replaceAddress);saveSession()}if(focus){const h=$(view+'Page').querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo(0,0)}
+}
+function openTeacherPage(view){if(myAccount()?.role!=='teacher'||(teacherPage==='review'&&view!=='review'&&!allowLeave()))return false;if(view==='assign'&&(!learnerKey||!course.subject)){showTeacherPage('plan',true);flash('请先选学生、年级和科目');return false}if(teacherPage==='review'&&view!=='review'&&taskId)renderDetail();showTeacherPage(view,true);return true}
+$('teacherNav').onclick=e=>{const link=e.target.closest('a[data-view]');if(!link||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(link.dataset.view!==teacherPage)openTeacherPage(link.dataset.view)};
+window.addEventListener('hashchange',()=>{if(myAccount()?.role!=='teacher')return;const view=pageFromAddress()||'plan';if(view!==topPage(teacherPage)&&!openTeacherPage(view))syncPageAddress(teacherPage);else syncPageAddress(teacherPage,true)});
+const transversalFigure='<svg class="angle-figure" viewBox="0 0 240 146" role="img" aria-label="截线竖直，角1在上交点右下，角2在下交点左上，角3在下交点右上，角4在下交点右下"><path d="M16 25L224 44M16 116L224 96M120 8V138" fill="none" stroke="currentColor" stroke-width="2"/><text x="130" y="57" font-size="17" fill="currentColor">1</text><text x="99" y="98" font-size="17" fill="currentColor">2</text><text x="130" y="96" font-size="17" fill="currentColor">3</text><text x="130" y="127" font-size="17" fill="currentColor">4</text></svg>';
+function setKnowledgeSections(){setOptions('knowledgeSection',Object.entries(knowledgeChapters[$('knowledgeUnit').value].sections),'全部章节')}
+function renderKnowledge(){
+ const unit=$('knowledgeUnit').value,chapter=knowledgeChapters[unit],section=$('knowledgeSection').value,term=$('knowledgeSearch').value.trim().toLowerCase(),trash=$('knowledgeTrash').checked;
+ const entries=Object.entries(points).filter(([,p])=>p.unit===unit),rows=entries.filter(([id,p])=>isRemoved(id)===trash&&(!section||p.section===section)&&p.name.toLowerCase().includes(term)),items=Object.values(bank());
+ $('catalogTitle').textContent=trash?'已删除知识点':'知识目录';$('knowledgeCount').textContent=`${chapter.book} · ${rows.length} 条`;$('knowledgeTrashCount').textContent=`(${entries.filter(([id])=>isRemoved(id)).length})`;
+ $('knowledgeOutline').innerHTML=`<p><b>${esc(chapter.book)}</b></p><p>${esc(chapter.page)}</p><p><b>课标要点（转述）：</b>${esc(chapter.standard)}</p>`;
+ $('knowledgeCards').innerHTML=Object.entries(chapter.sections).map(([sectionId,label])=>{
+  const group=rows.filter(([,p])=>p.section===sectionId);if(!group.length)return '';
+  return `<section class="knowledge-section"><h3>${esc(label)}</h3><ul class="knowledge-rows">${group.map(([id,p])=>{const linked=items.filter(item=>item.point===id),approvedCount=linked.filter(item=>item.status==='approved').length,button=(action,text,kind='')=>`<button class="btn ${kind}" type="button" data-action="${action}" aria-label="${text}：${esc(p.name)}">${text}</button>`;
+   return `<li class="knowledge-row" data-point="${id}"><button class="link-btn row-title" type="button" data-action="view">${esc(p.name)}</button><span class="small muted">${linked.length} 道关联题 · ${approvedCount} 已审</span><div class="actions">${button('view','查看')}${trash?button('restore','恢复'):button('edit','编辑')+button('delete','删除','danger')}</div></li>`;
+  }).join('')}</ul></section>`;
+ }).join('')||`<p class="empty-state">${section||term?'没有符合条件的知识点。可清空搜索或更换章节。':trash?'本单元没有已删除的知识点。':'本单元没有在用条目，可查看并恢复已删除的知识点。'}</p>`;
+}
+$('knowledgeUnit').onchange=()=>{setKnowledgeSections();$('knowledgeSearch').value='';renderKnowledge()};
+$('knowledgeSection').onchange=renderKnowledge;$('knowledgeSearch').oninput=renderKnowledge;$('knowledgeTrash').onchange=renderKnowledge;
+const knowledgeDialog=$('knowledgeDialog');let knowledgeId='',editOriginal=null,returnAction='view';
+const editorValues=()=>Object.fromEntries([...$('knowledgeFields').querySelectorAll('[name]')].map(field=>[field.name,field.value.trim()]));
+function showKnowledge(id,edit=false){
+ const p=points[id],chapter=knowledgeChapters[p.unit],editing=edit&&!isRemoved(id);knowledgeId=id;editOriginal=null;
+ $('knowledgeLocation').textContent=`${chapter.book} / ${chapter.sections[p.section]}${isRemoved(id)?' · 已删除':''}`;
+ $('knowledgeDialogTitle').textContent=editing?'编辑知识点':p.name;$('knowledgeBody').hidden=editing;$('knowledgeViewActions').hidden=editing;$('knowledgeForm').hidden=!editing;$('knowledgeError').textContent='';
+ if(editing){const values=knowledgeValues(p);
+  $('knowledgeFields').innerHTML=`<label class="field">章节<select name="section" required>${Object.entries(chapter.sections).map(([id,label])=>`<option value="${id}" ${id===p.section?'selected':''}>${esc(label)}</option>`).join('')}</select></label>${knowledgeFields.map(([name,label,max])=>`<label class="field">${label}${name==='name'?`<input name="${name}" maxlength="${max}" value="${esc(values[name])}" required>`:`<textarea name="${name}" maxlength="${max}" rows="${name==='content'?4:2}" required>${esc(values[name])}</textarea>`}</label>`).join('')}`;
+  editOriginal=editorValues();
+ }else{
+  const section=(title,body)=>`<section><h3>${title}</h3>${body}</section>`,paragraph=text=>`<p>${esc(text)}</p>`;
+  $('knowledgeBody').innerHTML=section('学习目标',paragraph(p.goal))+section('知识要点',paragraph(p.content))+section('示例与解法（自编）',paragraph(p.example[0])+(p.diagram?transversalFigure:'')+paragraph(`解法：${p.example[1]}`))+section('批阅观察（演示参考）',paragraph(`作答证据：${p.criterion}`)+paragraph(`易错提醒：${p.mistake}`))+section('课标与教材',paragraph(chapter.page)+paragraph(`课标要点（转述）：${chapter.standard}`));
+  $('knowledgeEdit').hidden=isRemoved(id);$('knowledgeRelated').textContent=`查看关联题目（${Object.values(bank()).filter(q=>q.point===id).length}）`;
+ }
+ if(!knowledgeDialog.open)knowledgeDialog.showModal();knowledgeDialog.scrollTop=0;(editing?$('knowledgeFields').querySelector('[name=name]'):$('knowledgeClose')).focus({preventScroll:true});
+}
+function replaceKnowledge(id,record){const next={...db,knowledge:{...db.knowledge,[id]:record}};
+ try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{return false}
+ db=next;durable=true;storageNotice();points[id]=buildPoint(id);
+ for(const [select,options,placeholder] of [['bankPoint',pointOptions($('bankUnit').value),'全部知识点'],['newPoint',pointOptions('',true),'选择知识点'],['assignPoint',pointOptions(),'全部知识点']]){const value=$(select).value;setOptions(select,options,placeholder);if(options.some(([id])=>id===value))$(select).value=value}
+ if(taskId&&studentId)renderDetail();renderKnowledge();return true;
+}
+function allowCloseKnowledge(){const next=editOriginal&&editorValues();return !next||Object.keys(next).every(key=>next[key]===editOriginal[key])||window.confirm('有尚未保存的知识点修改。确定放弃？')}
+function closeKnowledge(){if(allowCloseKnowledge())knowledgeDialog.close()}
+$('knowledgeClose').onclick=closeKnowledge;$('knowledgeCancel').onclick=closeKnowledge;
+knowledgeDialog.addEventListener('cancel',e=>{if(!allowCloseKnowledge())e.preventDefault()});
+knowledgeDialog.addEventListener('close',()=>{if(teacherPage==='knowledge'&&myAccount()?.role==='teacher')($('knowledgeCards').querySelector(`[data-point="${knowledgeId}"] [data-action="${returnAction}"]`)||$('knowledgeSearch')).focus();knowledgeId='';editOriginal=null});
+$('knowledgeEdit').onclick=()=>showKnowledge(knowledgeId,true);
+$('knowledgeRelated').onclick=()=>{const id=knowledgeId;$('bankUnit').value=points[id].unit;setBankPoints();$('bankPoint').value=id;$('bankStatus').value='';$('bankLevel').value='';knowledgeDialog.close();openTeacherPage('bank')};
+$('knowledgeForm').onsubmit=e=>{e.preventDefault();const id=knowledgeId;if(!id||!editOriginal||isRemoved(id))return;const fields=editorValues(),invalid=knowledgeFields.find(([key,,max])=>!fields[key]||fields[key].length>max);
+ if(invalid){$('knowledgeError').textContent=`请填写${invalid[1]}（最多 ${invalid[2]} 字）。`;$('knowledgeForm').elements[invalid[0]].focus();return}
+ if(!Object.hasOwn(knowledgeChapters[points[id].unit].sections,fields.section))return;
+ if(!replaceKnowledge(id,{fields,deleted:false})){$('knowledgeError').textContent='浏览器无法保存修改，目录未改动。请释放空间后重试。';return}
+ knowledgeDialog.close();flash('已保存知识点修改');
+};
+$('knowledgeCards').onclick=e=>{const button=e.target.closest('button[data-action]'),id=button?.closest('[data-point]').dataset.point;if(myAccount()?.role!=='teacher'||!id)return;const action=button.dataset.action;
+ if(action==='view'||action==='edit'){returnAction=action;showKnowledge(id,action==='edit');return}
+ const deleted=action==='delete';if(deleted&&!window.confirm(`从目录删除「${points[id].name}」？\n可从「只看已删除」恢复。题目、作业和答卷不会删除。`))return;
+ if(!replaceKnowledge(id,{...knowledgeRecord(id),deleted})){flash('浏览器无法保存，本次未改动知识目录。');return}
+ $('knowledgeTrash').focus();flash(deleted?'已从目录删除。可勾选「只看已删除」恢复。':'已恢复到知识目录。取消勾选「只看已删除」即可查看。');
+};
+function setBankPoints(){setOptions('bankPoint',pointOptions($('bankUnit').value),'全部知识点')}
+function renderBank(){const [unit,point,status,level]=['bankUnit','bankPoint','bankStatus','bankLevel'].map(id=>$(id).value),items=Object.entries(bank()).filter(([,q])=>(!unit||points[q.point].unit===unit)&&(!point||q.point===point)&&(!status||q.status===status)&&(!level||q.level===level));
+ $('bankCount').textContent=`${items.length} 道题`;$('bankCards').innerHTML=items.map(([id,q])=>`<article class="resource-card"><div class="bank-item-meta"><p class="small muted">${esc(pointLabel(q.point))} · ${esc(q.level)} · ${q.minutes} 分钟</p><span class="pill ${q.status==='approved'?'ok':'wait'}">${q.status==='approved'?'已审核':'待审核'}</span></div><p class="bank-prompt">${esc(q.prompt||'照片题')}</p>${photoFigure(q.photo)}<details><summary>答案与解析</summary><p>${esc(q.answer)}</p><p>${esc(q.explanation)}</p></details>${q.status==='pending'?`<button type="button" class="btn review-ref" data-approve="${id}">审核通过</button>`:''}</article>`).join('')||'<p class="blank">没有符合条件的题目，请调整筛选条件。</p>';
+ $('suiteCards').innerHTML=Object.entries(suites).map(([id,s])=>`<article class="resource-card"><h3>${esc(s.title)}</h3><p class="small muted">${s.items.length} 题 · 预计 ${s.items.reduce((n,key)=>n+bank()[key].minutes,0)} 分钟</p><details><summary>查看套卷题面</summary>${s.items.map(key=>`<p>${esc(bank()[key].prompt)}</p>`).join('')}</details><button type="button" class="btn review-ref" data-suite="${id}">用于布置</button></article>`).join('');
+}
+$('bankUnit').onchange=()=>{setBankPoints();renderBank()};for(const id of ['bankPoint','bankStatus','bankLevel'])$(id).onchange=renderBank;
+$('openBankEntry').onclick=()=>{const entry=$('bankEntry');entry.open=!entry.open;if(entry.open){entry.scrollIntoView({block:'start'});$('newPoint').focus({preventScroll:true})}};
+$('bankEntry').ontoggle=e=>{$('openBankEntry').setAttribute('aria-expanded',String(e.target.open));e.target.classList.toggle('bank-entry',e.target.open)};
+$('bankCards').onclick=e=>{const id=e.target.closest('button[data-approve]')?.dataset.approve,item=bank()[id];if(item?.status!=='pending'||!window.confirm('确认题面清晰、答案和解析正确，允许用于布置？'))return;db.bank[id]={...item,status:'approved'};const kept=commit();renderBank();flash(kept?'题目已通过审核':'题目已在本页通过审核')};
+const bankPicker=$('bankPhoto');let bankPhoto={};bankPicker.innerHTML=photoControls();
+const updateBankSave=()=>{$('bankSave').disabled=Boolean(bankPhoto.photoBusy)};
+bankPicker.onchange=e=>{const file=e.target.matches('[data-photo-file]')&&e.target.files[0];if(!file)return;e.target.value='';const draft=bankPhoto;choosePhoto(file,draft,()=>draft===bankPhoto?bankPicker:null,updateBankSave)};
+bankPicker.onclick=e=>{if(e.target.closest('[data-photo-clear]'))clearPhoto(bankPhoto,bankPicker,updateBankSave)};
+$('bankForm').onreset=()=>{bankPhoto={};renderPhotoPicker(bankPicker,bankPhoto);updateBankSave()};
+$('bankForm').onsubmit=e=>{e.preventDefault();const [prompt,answerText,explanation]=['newPrompt','newAnswer','newExplanation'].map(id=>$(id).value.trim()),point=$('newPoint').value,minutes=Number($('newMinutes').value),photo=bankPhoto.photo;
+ if(bankPhoto.photoBusy)return;if(!prompt&&!isPhoto(photo)){flash('请填写题干或添加一张题目照片。');return}if(!answerText||!explanation||!points[point]||isRemoved(point)||!Number.isInteger(minutes)||minutes<1||minutes>30){flash('请填写参考答案、解析、在用知识点和 1–30 分钟用时。');return}
+ const item=q(point,$('newLevel').value,minutes,prompt,answerText,explanation,'pending');if(photo)item.photo=photo;const kept=saveNewRecord(db.bank,`q-${makeId()}`,item,Boolean(photo));if(kept===null)return;
+ e.target.reset();$('bankUnit').value=points[point].unit;setBankPoints();$('bankPoint').value=point;$('bankStatus').value='pending';$('bankLevel').value='';renderBank();flash(kept?'已保存待审核题':'题目仅保存于本页');
+};
+$('suiteCards').onclick=e=>{const id=e.target.closest('button[data-suite]')?.dataset.suite;if(id&&openTeacherPage('assign'))openBankPicker({suite:id})};
+
+function makeId(){return globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`}
+const sourceNames={manual:'教师自主出题',bank:'题库选题',mixed:'混合组卷',ai:'AI 生成',demoDocument:'离线演示组卷'};
+ const bankLimit=16;
+ let practice=null,blocks=[],caret=null,bankAnchor=null,removedQuestion=null,questionEdit=null,bankPicks=new Set(),paperTitle='',paperNotes='',currentPaper=null,printFrame=null;
+ const draftFields={answer:'draftAnswer',explanation:'draftExplanation',minutes:'draftMinutes',unitId:'manualUnit',type:'draftType',score:'draftScore',lines:'draftLines'};
+ const blankBlock=(prompt='',free=false)=>({prompt,photo:'',answer:'',explanation:'',minutes:3,unitId:'',point:'',bankId:'',type:'practice',score:'',lines:'0',free});
+ const hasBody=b=>Boolean(b.prompt.trim()||b.photo),draftQuestions=()=>blocks.some(hasBody)?blocks.filter(b=>b.free?b.prompt||b.photo:hasBody(b)):[];
+ const bankRoom=()=>bankLimit-blocks.filter(b=>b.bankId).length;
+ function allowReplaceAssignment(message){const hasDraft=hasDocumentDraft()||practice||blocks.some(b=>b.prompt||b.photo)||removedQuestion||questionChanged()||paperTitle||paperNotes||['assignDue','aiUnit','aiGoal','aiNotes'].some(id=>$(id).value)||$('aiCount').value!=='6'||$('aiMinutes').value!=='15'||$('aiLevel').selectedIndex!==0;return !hasDraft||window.confirm(message)}
+ function resetAssignment(){
+  discardQuestion();practice=null;blocks=[blankBlock()];caret=null;bankAnchor=null;removedQuestion=null;bankPicks.clear();paperTitle='';paperNotes='';deliveryContext='';
+  $('assignForm').reset();$('assignPoint').value='';$('practiceQuote').replaceChildren();$('aiForm').reset();$('aiStatus').textContent='';
+ clearDocumentDraft();
+ }
+function recipientInfo(){const person=learners.get(learnerKey);return person&&course.subject&&(!practice||(practice.group===person.group&&practice.id===person.id))?person:null}
+const composeContext=()=>JSON.stringify([learnerKey,course]);
+ function copyBankQuestion(id,q){return {...blankBlock(),free:false,bankId:id,point:q.point,unitId:points[q.point]?.unit||'',minutes:q.minutes,prompt:q.prompt||'',photo:q.photo||'',answer:q.answer||'',explanation:q.explanation||''}}
+ function draftTask(items=draftQuestions()){return {title:paperTitle||'数学作业',minutes:items.reduce((sum,q)=>sum+(hasBody(q)?Number(q.minutes):0),0),questions:items.map(q=>{const point=questionPoint(q),tag=point?.name||(q.bankId?'题库题':'教师自编');return q.photo?[tag,q.prompt,q.photo]:[tag,q.prompt]}),paper:{notes:paperNotes,layout:'plain',questions:items.map(StudentPaper.settings)}}}
+ const questionPoint=q=>points[q.point]||(!q.bankId&&practice&&(!q.unitId||points[$('assignPoint').value]?.unit===q.unitId)?points[$('assignPoint').value]:null);
+ const composeStage=$('assignPreview');
+ const questionRow=block=>composeStage.querySelector(`[data-question-index="${blocks.indexOf(block)}"]`);
+ function fitInput(field){if(CSS.supports('field-sizing','content'))return;field.style.height='auto';field.style.height=`${field.scrollHeight}px`}
+ function rememberCaret(field){if(!field?.matches('.compose-input')||!composeStage.contains(field))return;const block=blocks[field.closest('[data-question-index]').dataset.questionIndex];if(block)caret={block,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection}}
+ function focusCaret(anchor){const field=anchor&&questionRow(anchor.block)?.querySelector('.compose-input');if(!field)return;field.focus({preventScroll:true});field.setSelectionRange(anchor.start,anchor.end,anchor.direction);rememberCaret(field);field.scrollIntoView({block:'nearest'})}
+ const endOf=block=>({block,start:block.prompt.length,end:block.prompt.length});
+ const startOf=block=>({block,start:0,end:0});
+ function updateComposeTools(){const empty=!draftQuestions().length;$('assignPaper').disabled=empty;$('assignSend').disabled=empty;$('openAssignBank').disabled=!bankRoom();$('undoQuestion').hidden=!removedQuestion;$('undoQuestion').disabled=Boolean(removedQuestion?.item.bankId&&!bankRoom());$('openPractice').hidden=!practice;}
+ function updateComposeRows(){
+  let n=0;composeStage.querySelectorAll('li[data-question-index]').forEach((row,i)=>{const block=blocks[i],filled=hasBody(block),field=row.querySelector('.compose-input'),num=row.querySelector('.exam-stem>b');
+   if(num){const number=filled?++n:i===blocks.length-1?n+1:null;num.textContent=number===null?'—':`${number}．`;field.setAttribute('aria-label',number===null?'空白题目':`第 ${number} 题题干`)}
+   else field.setAttribute('aria-label',`第 ${i+1} 段说明`);
+   field.placeholder=filled?'':block.free?'输入说明文字…':'直接输入题干…';
+   row.querySelector('[data-next-question]').disabled=!filled&&!blocks[i+1];row.querySelector('[data-delete-question]').hidden=!block.prompt&&!block.photo&&i===blocks.length-1;
+  });
+ }
+ function renderAssignment(){
+  detachQuestionEditor();if(!blocks.length)blocks.push(blankBlock());
+  composeStage.innerHTML=StudentPaper.markup(StudentPaper.fromTask(draftTask(blocks)));
+  const sheet=composeStage.firstElementChild;for(const part of sheet.querySelectorAll('.exam-head,.exam-notes'))part.hidden=true;
+  sheet.setAttribute('aria-label','可编辑试卷');
+  sheet.querySelectorAll('li').forEach((row,i)=>{const block=blocks[i];row.dataset.questionIndex=i;
+   const stem=row.querySelector('.exam-stem'),body=stem.lastElementChild,field=document.createElement('textarea');field.className='compose-input';field.rows=1;field.value=block.prompt;field.setAttribute('aria-keyshortcuts','Control+Enter Meta+Enter');body.querySelector('p')?.remove();body.prepend(field);fitInput(field);
+   const image=body.querySelector('img');if(image){const view=document.createElement('button');view.className='photo-open';view.type='button';view.dataset.photoView='';view.dataset.paperPhoto='';view.setAttribute('aria-label','放大题图');image.before(view);view.append(image)}
+   const tools=document.createElement('div');tools.className='compose-question-tools';tools.innerHTML=`<button class="btn" type="button" data-edit-question aria-label="第 ${i+1} 段题目设置与配图">设置 / 配图</button><button class="btn" type="button" data-delete-question aria-label="删除第 ${i+1} 段">删除</button>`;row.append(tools);tools.lastElementChild.hidden=!block.prompt&&!block.photo;
+   if(row.querySelector('.exam-writing'))tools.lastElementChild.insertAdjacentHTML('beforebegin','<button class="btn" type="button" data-remove-lines>移除答题线</button>');
+   row.insertAdjacentHTML('beforeend','<div class="compose-next"><button class="btn" type="button" data-next-question>下一题 ↓</button></div>');
+  });
+  updateComposeRows();updateComposeTools();if(questionEdit)mountQuestionEditor();
+ }
+ for(const event of ['focusin','focusout','select','keyup','click'])composeStage.addEventListener(event,e=>rememberCaret(e.target));
+ composeStage.addEventListener('input',e=>{const field=e.target;if(!field.matches('.compose-input'))return;rememberCaret(field);const block=caret.block,filled=hasBody(block);block.prompt=field.value;if(filled!==hasBody(block))updateComposeRows();else field.closest('li').querySelector('[data-delete-question]').hidden=!field.value&&!block.photo&&block===blocks.at(-1);fitInput(field);updateComposeTools()});
+ function nextQuestion(block){
+  if(!finishQuestionFirst())return;
+  const next=blocks[blocks.indexOf(block)+1];if(next){focusCaret(startOf(next));return}
+  if(!hasBody(block))return;
+  const blank=blankBlock();blocks.push(blank);renderAssignment();focusCaret(startOf(blank));
+ }
+ composeStage.addEventListener('keydown',e=>{if(e.key!=='Enter'||(!e.ctrlKey&&!e.metaKey)||e.shiftKey||e.altKey||e.isComposing||e.keyCode===229||!e.target.matches('.compose-input'))return;e.preventDefault();rememberCaret(e.target);nextQuestion(caret.block)});
+ function detachQuestionEditor(){if($('questionEditor').parentElement!==$('questionEditorHome'))$('questionEditorHome').append($('questionEditor'))}
+ function mountQuestionEditor(){questionRow(questionEdit.block)?.append($('questionEditor'))}
+ function questionChanged(){return Boolean(questionEdit&&(questionEdit.item.photoBusy||questionEdit.item.photo!==questionEdit.block.photo||$('draftNumbered').checked===questionEdit.block.free||Object.entries(draftFields).some(([field,id])=>$(id).value!==questionEdit.initial[field])))}
+ function discardQuestion(){detachQuestionEditor();questionEdit=null}
+ function leaveQuestion(){if(questionChanged()&&!window.confirm('要放弃未保存的题目设置吗？卷面文字会保留。'))return false;discardQuestion();return true}
+ function finishQuestionFirst(){if(!questionEdit)return true;if(!questionChanged()){discardQuestion();return true}$('questionError').textContent='请先保存或取消题目设置。卷面文字已保留。';$('questionError').scrollIntoView({block:'nearest'});return false}
+ function openQuestionSettings(block){
+  if(questionEdit?.block===block){$('questionEditorTitle').focus();return}
+  if(!leaveQuestion())return;const item={...block};
+  for(const [field,id] of Object.entries(draftFields))$(id).value=String(item[field]);
+  questionEdit={block,item,initial:Object.fromEntries(Object.entries(draftFields).map(([field,id])=>[field,$(id).value]))};
+  $('questionEditorTitle').textContent=`第 ${blocks.indexOf(block)+1} 段 · 设置与配图`;$('draftNumbered').checked=!block.free;$('draftNumberedField').hidden=Boolean(block.bankId);$('questionDetails').open=false;$('questionError').textContent='';$('saveQuestion').disabled=false;$('draftPhoto').innerHTML=photoControls();renderPhotoPicker($('draftPhoto'),item);mountQuestionEditor();$('questionEditorTitle').tabIndex=-1;$('questionEditorTitle').focus();
+ }
+ $('cancelQuestion').onclick=()=>{const block=questionEdit?.block;discardQuestion();if(block)focusCaret(caret?.block===block?caret:endOf(block))};
+ $('draftPhoto').onchange=e=>{const edit=questionEdit,file=e.target.matches('[data-photo-file]')&&e.target.files[0];if(!edit||!file)return;e.target.value='';choosePhoto(file,edit.item,()=>questionEdit===edit?$('draftPhoto'):null,()=>{$('saveQuestion').disabled=edit.item.photoBusy})};
+ $('draftPhoto').onclick=e=>{if(questionEdit&&e.target.closest('[data-photo-clear]'))clearPhoto(questionEdit.item,$('draftPhoto'),()=>{$('saveQuestion').disabled=false})};
+ $('questionEditor').onsubmit=e=>{
+  e.preventDefault();if(!questionEdit||questionEdit.item.photoBusy)return;
+  const {block,item}=questionEdit,fields=Object.fromEntries(Object.entries(draftFields).map(([field,id])=>[field,$(id).value.trim()])),minutes=Number(fields.minutes);
+  const fail=(message,id)=>{$('questionError').textContent=message;$('questionDetails').open=true;$(id).focus()};
+  if(fields.score&&StudentPaper.scoreValue(fields.score)===null)return fail('分值应为 1–100 的整数，或留空。','draftScore');
+  if(!Number.isInteger(minutes)||minutes<1||minutes>30)return fail('用时应为 1–30 的整数。','draftMinutes');
+  const resume=caret?.block===block?caret:endOf(block),free=!$('draftNumbered').checked;Object.assign(block,fields,{free,minutes,photo:item.photo,point:block.unitId===fields.unitId?block.point:''});discardQuestion();renderAssignment();focusCaret(resume);flash('题目设置已保存');
+ };
+ composeStage.onclick=e=>{
+  if(e.target.closest('.compose-editor,.compose-input,[data-paper-photo]'))return;
+  const row=e.target.closest('li[data-question-index]');if(!row){if(e.target.closest('.exam-paper'))focusCaret(endOf(blocks.at(-1)));return}
+  const i=Number(row.dataset.questionIndex),block=blocks[i];
+  if(e.target.closest('[data-next-question]'))return nextQuestion(block);
+  if(e.target.closest('[data-delete-question]')){if(!leaveQuestion())return;removedQuestion={item:block,previous:blocks[i-1],next:blocks[i+1],index:i};blocks.splice(i,1);renderAssignment();focusCaret(endOf(blocks[Math.min(i,blocks.length-1)]));flash('已删除，可在工具栏撤销');return}
+  if(e.target.closest('[data-remove-lines]')){if(!finishQuestionFirst())return;rememberCaret(document.activeElement);const resume=caret?.block===block?caret:endOf(block);block.lines='0';renderAssignment();focusCaret(resume);flash('已移除答题线');return}
+  if(e.target.closest('[data-edit-question]'))return openQuestionSettings(block);
+  focusCaret(endOf(block));
+ };
+ $('undoQuestion').onclick=()=>{if(!removedQuestion||$('undoQuestion').disabled||!finishQuestionFirst())return;const {item,previous,next,index}=removedQuestion;const at=blocks.includes(next)?blocks.indexOf(next):blocks.includes(previous)?blocks.indexOf(previous)+1:index;blocks.splice(at,0,item);removedQuestion=null;renderAssignment();focusCaret(endOf(item));flash('已撤销删题')};
+const inCourse=q=>{const point=points[q.point];return Boolean(course.subject&&(!course.unit||point?.unit===course.unit)&&(!course.section||point?.section===course.section))};
+const availableBank=()=>new Map(approved().filter(([id,q])=>inCourse(q)&&!blocks.some(b=>b.bankId===id)));
+function syncBankPoint(point=''){setOptions('assignBankPoint',pointOptions($('assignBankUnit').value).filter(([id])=>inCourse({point:id})),'全部知识点');$('assignBankPoint').value=Array.from($('assignBankPoint').options).some(o=>o.value===point)?point:''}
+function updateBankPicker(){
+  const remaining=bankRoom(),suite=suites[$('assignSuite').value],available=availableBank(),missing=suite?.items.filter(id=>available.has(id)&&!bankPicks.has(id)).length||0;
+  $('assignPickStatus').textContent=`已选 ${bankPicks.size} 题 · 可再插入 ${remaining} 道题库题`;
+ $('applyBankPicks').disabled=!bankPicks.size||bankPicks.size>remaining;$('pickSuite').disabled=!missing||bankPicks.size+missing>remaining;
+ for(const input of $('assignQuestions').querySelectorAll('input'))input.disabled=input.hasAttribute('data-in-paper')||(!input.checked&&bankPicks.size>=remaining);
+}
+function renderPickList(){
+  const unit=$('assignBankUnit').value,point=$('assignBankPoint').value,term=$('assignSearch').value.trim().toLowerCase(),inPaper=new Set(blocks.map(q=>q.bankId));
+ const items=approved().filter(([,q])=>inCourse(q)&&(!unit||points[q.point]?.unit===unit)&&(!point||q.point===point)&&(!term||`${q.prompt||'照片题'} ${points[q.point]?.name||''}`.toLowerCase().includes(term)));
+ $('assignQuestions').innerHTML=items.map(([id,q])=>`<label><input type="checkbox" value="${esc(id)}" ${bankPicks.has(id)||inPaper.has(id)?'checked':''} ${inPaper.has(id)?'data-in-paper':''}><span>${esc(q.prompt||'照片题')}<small class="small muted">${esc(points[q.point]?.name||'')} · ${q.minutes} 分钟${inPaper.has(id)?' · 已在卷中':''}</small>${photoFigure(q.photo,false)}</span></label>`).join('')||'<p class="muted">没有符合条件的已审题。可以清除搜索或更换筛选。</p>';
+ updateBankPicker();
+}
+ function pickBankIds(ids){const available=availableBank(),next=ids.filter(id=>available.has(id)&&!bankPicks.has(id));if(bankPicks.size+next.length>bankRoom())return false;next.forEach(id=>bankPicks.add(id));return true}
+ function openBankPicker({point='',suite='',ids=[]}={}){
+  if(!bankRoom()){flash('每份试卷最多可插入 16 道题库题。');return}
+  if(!finishQuestionFirst())return;
+  rememberCaret(document.activeElement);bankAnchor=caret&&blocks.includes(caret.block)?{...caret}:null;
+  const place=bankInsertion(),label=questionRow(place.block)?.querySelector('.exam-stem>b')?.textContent;
+  $('assignInsertHint').textContent='只显示当前范围内的已审题。'+(place.split?'将在说明文字的光标处另起一题，原文保留。':!hasBody(place.block)?'将从当前空位开始插入。':label&&label!=='—'?`将在第 ${label.slice(0,-1)} 题${place.before?'前':'后'}插入，不拆开原题。`:'将在当前说明'+(place.before?'前':'后')+'插入。');
+  bankPicks=new Set();$('assignSearch').value='';setOptions('assignBankUnit',Object.entries(units).filter(([id])=>!course.unit||id===course.unit),course.unit?undefined:'全部单元');$('assignBankUnit').value=course.unit||points[point]?.unit||'';$('assignBankUnit').disabled=Boolean(course.unit);syncBankPoint(point);
+  const fittingSuites=Object.entries(suites).filter(([,set])=>set.items.every(id=>bank()[id]?.status==='approved'&&inCourse(bank()[id])));setOptions('assignSuite',fittingSuites.map(([id,s])=>[id,s.title]),'选择套卷');$('assignSuite').value=fittingSuites.some(([id])=>id===suite)?suite:'';
+  pickBankIds($('assignSuite').value?suites[suite].items:ids.slice(0,bankRoom()));renderPickList();$('assignBankDialog').showModal();
+ }
+$('openAssignBank').onclick=()=>openBankPicker();$('assignSearch').oninput=renderPickList;$('assignBankUnit').onchange=()=>{syncBankPoint();renderPickList()};$('assignBankPoint').onchange=renderPickList;$('assignSuite').onchange=updateBankPicker;
+$('pickSuite').onclick=()=>{const suite=suites[$('assignSuite').value];if(suite&&pickBankIds(suite.items))renderPickList()};
+$('assignQuestions').onchange=e=>{const field=e.target;if(!field.matches('input[type=checkbox]')||field.disabled)return;if(field.checked)pickBankIds([field.value]);else bankPicks.delete(field.value);field.checked=bankPicks.has(field.value);updateBankPicker()};
+ $('assignBankDialog').addEventListener('close',()=>{if($('assignBankDialog').open)return;const resume=bankAnchor;bankAnchor=null;bankPicks.clear();if(resume&&!$('assignPage').hidden)focusCaret(resume)});
+ function bankInsertion(){
+  const anchor=bankAnchor&&blocks.includes(bankAnchor.block)?bankAnchor:null,block=anchor?.block||blocks.at(-1),index=blocks.indexOf(block);
+  const at=anchor?(anchor.direction==='backward'?anchor.start:anchor.end):block.prompt.length;
+  return {block,index,at,before:(!block.prompt&&!block.photo)||(at===0&&Boolean(block.prompt)),split:block.free&&!block.photo&&at>0&&at<block.prompt.length};
+ }
+ function insertBankBlocks(items){
+  const {block,index,at,before,split}=bankInsertion();
+  if(before){blocks.splice(index,0,...items);return startOf(block)}
+  if(split){const suffix=blankBlock(block.prompt.slice(at),true);block.prompt=block.prompt.slice(0,at);blocks.splice(index+1,0,...items,suffix);return startOf(suffix)}
+  const next=blocks[index+1]||blankBlock();blocks.splice(index+1,0,...items,...(blocks[index+1]?[]:[next]));return startOf(next);
+ }
+ $('applyBankPicks').onclick=()=>{
+  const available=availableBank(),added=[...bankPicks].filter(id=>available.has(id));if(!added.length||added.length>bankRoom())return;
+  const suite=suites[$('assignSuite').value];if(!draftQuestions().length&&!paperTitle&&suite&&added.length===suite.items.length&&suite.items.every((id,i)=>id===added[i]))paperTitle=suite.title;
+  if(removedQuestion?.item.bankId&&added.includes(removedQuestion.item.bankId))removedQuestion=null;
+  const resume=insertBankBlocks(added.map(id=>copyBankQuestion(id,available.get(id))));bankAnchor=null;bankPicks.clear();$('assignBankDialog').close();renderAssignment();focusCaret(resume);flash(`已插入 ${added.length} 题`);
+ };
+$('openPaperSettings').onclick=()=>{if(!finishQuestionFirst())return;$('assignName').value=paperTitle;$('paperNotes').value=paperNotes;$('paperSettingsDialog').showModal()};
+$('paperSettingsForm').onsubmit=e=>{e.preventDefault();paperTitle=$('assignName').value.trim();paperNotes=$('paperNotes').value.trim();$('paperSettingsDialog').close();flash('卷面设置已应用，可在「预览 / 导出」中查看')};
+$('openAssignAI').onclick=()=>$('assignAI').showModal();
+function readAIRequest(){return {subject:'数学',grade:'七年级',unit:$('aiUnit').value,quantity:Number($('aiCount').value),minutes:Number($('aiMinutes').value),difficulty:$('aiLevel').value,goal:$('aiGoal').value.trim(),requirements:$('aiNotes').value.trim()}}
+// API 接入点：只使用出题配置，不读取班级、名单或答卷。当前不发送任何请求。
+$('aiForm').onsubmit=e=>{e.preventDefault();const req=readAIRequest();let error='',field='';if(!Object.hasOwn(units,req.unit)){error='请选择出题单元。';field='aiUnit'}else if(!req.goal){error='请填写学习目标。';field='aiGoal'}else if(!Number.isInteger(req.quantity)||req.quantity<1||req.quantity>16){error='题量应为 1–16 的整数。';field='aiCount'}else if(!Number.isInteger(req.minutes)||req.minutes<5||req.minutes>60){error='预计用时应为 5–60 的整数。';field='aiMinutes'}$('aiStatus').textContent=error||'出题要求已检查。AI API 尚未接入，未生成草稿，也未发送数据。';if(field)$(field).focus()};
+$('assignAI').oninput=()=>{$('aiStatus').textContent=''};$('assignAI').onchange=$('assignAI').oninput;
+function openPaper(task){if(myAccount()?.role!=='teacher'||!task?.questions?.length)return;currentPaper=StudentPaper.fromTask(task);$('paperDialogSheet').innerHTML=StudentPaper.markup(currentPaper);$('paperStatus').textContent='';$('paperDialog').showModal();$('paperDialog').scrollTop=0}
+$('paperDialog').addEventListener('close',()=>{if($('paperDialog').open)return;currentPaper=null;$('paperDialogSheet').replaceChildren()});
+ $('assignPaper').onclick=()=>{if(draftQuestions().length&&finishQuestionFirst())openPaper(draftTask())};
+$('reviewPaper').onclick=()=>openPaper(tasks[taskId]);
+function downloadPaper(paper){const url=URL.createObjectURL(new Blob([StudentPaper.html(paper)],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.download=StudentPaper.filename(paper.title);a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('paperDownload').onclick=()=>{if(!currentPaper)return;downloadPaper(currentPaper);$('paperStatus').textContent='已请求下载；打开文件可离线查看和打印。'};
+$('paperPrint').onclick=()=>{if(!currentPaper||printFrame)return;const frame=document.createElement('iframe');printFrame=frame;frame.className='paper-print-frame';frame.title='学生试卷打印文档';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');$('paperPrint').disabled=true;$('paperStatus').textContent='正在准备打印…';
+ let timeout=setTimeout(fail,8000);
+ function cleanup(){clearTimeout(timeout);frame.remove();if(printFrame===frame){printFrame=null;$('paperPrint').disabled=false}}
+ function fail(){$('paperStatus').textContent='无法打开打印。请下载试卷 HTML 后用浏览器打开，再按 Ctrl+P。';cleanup()}
+ frame.onload=()=>{clearTimeout(timeout);try{const win=frame.contentWindow;win.addEventListener('afterprint',cleanup,{once:true});$('paperStatus').textContent='若未弹出打印窗口，请下载 HTML 后在浏览器中按 Ctrl+P。';timeout=setTimeout(cleanup,120000);win.focus();win.print()}catch{fail()}};
+ frame.srcdoc=StudentPaper.html(currentPaper);document.body.append(frame);
+};
+ function renderDelivery(){const person=recipientInfo(),task=draftTask();$('assignDeliveryMeta').textContent=`「${task.title}」· 建议用时 ${task.minutes} 分钟`;$('assignRecipient').textContent=person?`仅发送给 ${person.label}｜${scopeLabel()}`:'未选有效的发送对象或范围';$('assignConfirm').disabled=!task.questions.length||!person;$('assignDeliveryError').textContent=''}
+ $('assignSend').onclick=()=>{if(teacherPage!=='assign'||!recipientInfo()||!draftQuestions().length||!finishQuestionFirst())return;deliveryContext=composeContext();renderDelivery();$('assignDelivery').showModal()};
+ $('assignDeliveryPaper').onclick=()=>openPaper(draftTask());
+$('assignDue').oninput=()=>{$('assignDeliveryError').textContent=''};
+$('assignClear').onclick=()=>{if(!allowReplaceAssignment('确定清空本次试卷草稿？已布置的作业不受影响。'))return;resetAssignment();showTeacherPage('assign');$('openAssignBank').focus()};
+function renderPractice(){
+ if(!practice)return;const pointId=$('assignPoint').value,point=points[pointId],index=Number($('practiceQuestion').value),sample=practice.match?.[0]===pointId&&practice.match?.[1]===index;
+ $('practiceSource').textContent=`${practice.sourceTitle} · ${practice.name}｜${sample?`样例错因：${point.mistake}`:'由教师选择原答和知识点'}`;$('practiceQuote').innerHTML=originalAnswer(practice.answers[index]);
+ $('practiceCriterion').textContent=point?`「${point.name}」：${point.criterion}${approved().some(([,q])=>q.point===pointId)?'':'（暂无已审题，可自编。）'}`:'选择知识点后，可从题库查看相应的已审题。';$('recommendBank').disabled=!point;
+}
+$('openPractice').onclick=()=>{if(!practice||!finishQuestionFirst())return;renderPractice();$('practiceDialog').showModal()};
+$('assignPoint').onchange=renderPractice;$('practiceQuestion').onchange=()=>{if(practice?.match&&Number($('practiceQuestion').value)!==practice.match[1])$('assignPoint').value='';renderPractice()};
+$('startPractice').onclick=()=>{const sub=getSubmission(classId,taskId,studentId);if(!sub||!allowLeave()||!allowReplaceAssignment('开始补练会替换本次未布置的内容。确定继续？'))return;
+ const group=classId,id=studentId,match=isAI()?sampleEvidence[key()]:null,point=match&&points[match[0]];resetAssignment();course=validCourse({grade:'g7',subject:'math'});practice={group,id,sourceTitle:tasks[taskId].title,sourceTask:taskId,name:learners.get(learnerKey).name,answers:sub.answers.map(readAnswer),match};
+ setOptions('practiceQuestion',taskLabels(tasks[taskId]).map((label,i)=>[String(i),label]));$('practiceQuestion').value=String(match?.[1]??0);$('assignPoint').value=match?.[0]||'';paperTitle=point?`${point.name} · 补练`:'针对性补练';renderDetail();showTeacherPage('assign',true);$('openPractice').click();
+};
+ $('recommendBank').onclick=()=>{const point=$('assignPoint').value;if(!practice||!points[point])return;if(!bankRoom()){$('practiceCriterion').textContent='题库题已满 16 道。请先删题，再从题库选题。';return}const ids=[...availableBank()].filter(([,q])=>q.point===point).slice(0,Math.min(2,bankRoom())).map(([id])=>id);$('practiceDialog').close();openBankPicker({point,ids})};
+$('openAssignHistory').onclick=()=>{$('assignedHistory').innerHTML=historyMarkup(Object.entries(tasks).filter(([id])=>Object.hasOwn(db.assigned,id)).reverse());$('assignHistoryDialog').showModal()};
+function historyMarkup(entries){return entries.length?`<ul class="history-list">${entries.map(([id,task])=>{const k=recordKey(classId,id,studentId),status=!getSubmission(classId,id,studentId)?'未提交':db.feedback[k]?'已反馈':db.reviews[k]?'已复核':'待复核';return `<li><b>${esc(task.title)}</b><p class="small muted">${esc(task.courseLabel||task.unit)} · ${taskCountLabel(task)} · ${status}</p><div class="paper-tools"><button type="button" class="btn" data-assigned="${esc(id)}">查看答卷</button><button type="button" class="btn" data-history-paper="${esc(id)}">试卷 / 导出</button></div></li>`}).join('')}</ul>`:'<p class="small muted">还没有作业记录。</p>'}
+function historyClick(e){const paperId=e.target.closest('[data-history-paper]')?.dataset.historyPaper;if(Object.hasOwn(tasks,paperId))return openPaper(tasks[paperId]);const id=e.target.closest('[data-assigned]')?.dataset.assigned;if(myAccount()?.role!=='teacher'||!Object.hasOwn(tasks,id)||(id!==taskId&&!allowLeave()))return;$('assignHistoryDialog').close();taskId=id;renderDetail();showTeacherPage('review',true)}
+$('assignedHistory').onclick=historyClick;
+$('assignForm').onsubmit=e=>{
+ e.preventDefault();const person=recipientInfo(),due=$('assignDue').value,questions=draftQuestions();if(myAccount()?.role!=='teacher'||teacherPage!=='assign'||!$('assignDelivery').open||deliveryContext!==composeContext()||!person||!questions.length||!finishQuestionFirst())return;
+ if(due&&new Date(due)<=new Date()){$('assignDeliveryError').textContent='截止时间应晚于当前时间。';$('assignDue').focus();return}
+ const task=draftTask(questions),mode=questions.every(q=>q.bankId)?'bank':questions.some(q=>q.bankId)?'mixed':'manual';
+ const work={...task,group:person.group,recipients:[person.id],kind:practice?'针对性补练':'个人作业',recipientLabel:person.label,course:{...course},courseLabel:scopeLabel(),unit:units[course.unit]||'数学综合',goals:[...new Set(questions.map(q=>questionPoint(q)?.name).filter(Boolean))],due,references:questions.map(q=>({answer:q.answer,explanation:q.explanation})),submissions:{},mode,source:practice?{task:practice.sourceTask,index:Number($('practiceQuestion').value),point:$('assignPoint').value}:null};
+ work.goalIds=questions.map(q=>{const point=!q.free&&questionPoint(q);return point?(q.point||$('assignPoint').value):''});
+ const kept=saveNewRecord(db.assigned,`work-${makeId()}`,work,questions.some(q=>q.photo));if(kept===null){$('assignDeliveryError').textContent='浏览器空间不足，未布置。返回试卷后可减少照片再试。';return}tasks=tasksFor(person.group,person.id);$('assignDelivery').close();resetAssignment();renderLearner();showTeacherPage('assign');$('openAssignBank').focus();flash(kept?'作业已布置，仅该学生可查看':'已在本页布置，刷新后不保留');
+};
+setOptions('knowledgeUnit',Object.entries(units));setKnowledgeSections();setOptions('bankUnit',Object.entries(units),'全部单元');setBankPoints();setOptions('newPoint',pointOptions('',true),'选择知识点');setOptions('assignPoint',pointOptions(),'选择知识点');
+setOptions('manualUnit',Object.entries(units),'不指定单元');setOptions('aiUnit',Object.entries(units),'请选择单元');setOptions('draftType',Object.entries(StudentPaper.types));setOptions('draftLines',Array.from({length:7},(_,n)=>[String(n),n?`${n} 行`:'0 行（不加线）']),'随题型');resetAssignment();
+initDiagnosisWorkspace();
+initDocumentWorkspace();
+const session=readSession();if(session)enterWorkspace(session,false);
+</script>
+</body>
+</html>

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师工作台与作业服务 · 设计</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --card:#fff; --ink:#1b2530; --muted:#5c6b7a;
+    --line:#dbe2ea; --accent:#1b6ef3; --accent-soft:#eaf2ff;
+    --ok:#0d7a4d; --ok-soft:#e6f6ee; --warn:#9d5c08; --warn-soft:#fdf0dd;
+    --plan:#6646bd; --plan-soft:#f0ecfc; --danger:#9f1f1f; --danger-soft:#fbeaea;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.75;
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 20px 80px}
+  header.hero{background:linear-gradient(135deg,#13263d,#1b6ef3 140%);color:#fff;
+    border-radius:18px;padding:28px;margin-bottom:18px}
+  header.hero h1{margin:0 0 6px;font-size:25px}
+  header.hero p{margin:0;color:#cadcf6;font-size:14px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:3px 11px;font-size:12px;color:#eaf2ff}
+  .badge.hot{background:#fff;color:#13263d;border-color:#fff;font-weight:600}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+  nav.tabs button{appearance:none;cursor:pointer;border:1px solid var(--line);background:#fff;
+    color:var(--muted);border-radius:999px;padding:7px 14px;font-size:13px;font-family:inherit}
+  nav.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  section.panel{display:none}
+  section.panel.active{display:block;animation:fade .18s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  article.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,34,56,.04)}
+  article.card > h2{margin:0 0 4px;font-size:19px}
+  article.card > h2 .num{color:var(--accent);margin-right:8px}
+  article.card > p.lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+  h3{font-size:15.5px;margin:20px 0 8px;padding-left:10px;border-left:3px solid var(--accent)}
+  h4{font-size:14px;margin:14px 0 6px;color:#2b3a4b}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#eff3f8;font-weight:600;white-space:nowrap}
+  tbody tr:nth-child(even){background:#fafcfe}
+  td.mono,code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12.5px}
+  code{background:#eef2f7;border-radius:5px;padding:1px 5px;color:#16324e}
+  pre{background:#0f1b28;color:#d5e3f2;border-radius:10px;padding:14px 16px;overflow:auto;
+    font-size:12.5px;line-height:1.65;font-family:"Cascadia Mono",Consolas,monospace;margin:10px 0}
+  pre .c{color:#7d8fa3}
+  .note{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:13.5px;border:1px solid}
+  .note.info{background:var(--accent-soft);border-color:#c2dafb}
+  .note.ok{background:var(--ok-soft);border-color:#bfe2cf}
+  .note.warn{background:var(--warn-soft);border-color:#f0d6ac}
+  .note.plan{background:var(--plan-soft);border-color:#dccff6}
+  .note.danger{background:var(--danger-soft);border-color:#f0c7c7}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}article.card{overflow-x:auto}}
+  .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;border:1px solid transparent;white-space:nowrap}
+  .chip.build{background:var(--accent-soft);color:#114b9e;border-color:#c2dafb}
+  .chip.todo{background:var(--plan-soft);color:var(--plan);border-color:#dccff6}
+  .chip.stop{background:var(--danger-soft);color:var(--danger);border-color:#f0c7c7}
+  .chip.gray{background:#eef2f7;color:#4a5a6b;border-color:#dbe2ea}
+  .box{background:#fff;border:1px solid #cdd8e5;border-left:4px solid var(--accent);
+    border-radius:8px;padding:10px 12px;font-size:13px}
+  .box b{display:block;margin-bottom:2px}
+  .box small{color:var(--muted);font-size:12px;display:block;line-height:1.55}
+  .box.reuse{border-left-color:var(--ok)}
+  .box.todo{border-left-color:var(--plan);background:#fdfcff}
+  .box.stop{border-left-color:var(--danger);background:#fffafa}
+  .flow{counter-reset:step;margin:6px 0 0;padding:0;list-style:none}
+  .flow li{counter-increment:step;position:relative;padding:8px 0 8px 42px;border-bottom:1px dashed #e3eaf1}
+  .flow li:last-child{border-bottom:none}
+  .flow li::before{content:counter(step);position:absolute;left:0;top:8px;width:26px;height:26px;
+    border-radius:50%;background:var(--accent-soft);color:#114b9e;font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;border:1px solid #c2dafb}
+  .flow li b{display:block;font-size:13.5px}
+  .flow li small{color:var(--muted);font-size:12.5px}
+  .wf{border:1px solid #c6d2e0;border-radius:10px;overflow:hidden;background:#f7f9fc;margin:10px 0 16px}
+  .wf-bar{background:#e5ebf3;border-bottom:1px solid #c6d2e0;padding:6px 10px;font-size:11.5px;color:#54657a}
+  .wf-body{display:flex;min-height:150px}
+  .wf-side{width:31%;border-right:1px solid #d6dfea;background:#fff;padding:8px;font-size:12px}
+  .wf-main{flex:1;background:#fff;padding:10px;font-size:12px}
+  .wf-item{border:1px solid #e0e7ef;border-radius:6px;padding:5px 7px;margin-bottom:6px;color:#41525f}
+  .wf-item.on{border-color:#9dc0f8;background:#f2f7ff}
+  .wf-label{font-size:11px;color:#7c8b9b;letter-spacing:.05em;margin:0 0 4px}
+  .wf-field{border:1px solid #dfe6ee;border-radius:6px;padding:5px 8px;margin-bottom:6px;color:#5a6b7b;background:#fbfdff}
+  .wf-btn{display:inline-block;background:#1b6ef3;color:#fff;border-radius:6px;padding:4px 12px;font-size:11.5px}
+  .wf-btn.ghost{background:#fff;color:#41525f;border:1px solid #ccd7e3}
+  footer.foot{color:#7a899a;font-size:12.5px;text-align:center;margin-top:24px;line-height:1.9}
+  @media print{
+    body{background:#fff;font-size:12.5px}
+    nav.tabs{display:none}
+    section.panel{display:block !important}
+    article.card{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>教师工作台 与 作业应用服务 · 设计</h1>
+  <p>先定契约与状态，再写页面；生成能力先用同契约的假 Worker 顶上</p>
+  <div class="badges">
+    <span class="badge hot">设计稿 · v1</span>
+    <span class="badge">顺序有调整</span>
+    <span class="badge">假 Worker 先跑通</span>
+    <span class="badge">页面后置</span>
+    <span class="badge">未写代码</span>
+  </div>
+</header>
+
+<div class="note warn">
+  <b>先说清状态：</b>本页是设计说明，<b>尚未写任何代码</b>。文中的接口、表结构、字段名均为本轮约定，
+  可按评审意见直接改；标 <span class="chip todo">待验证</span> 的部分必须实测后才能当作结论。
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="p1">01 顺序评估</button>
+  <button role="tab" aria-selected="false" data-t="p2">02 路线图</button>
+  <button role="tab" aria-selected="false" data-t="p3">03 教师工作台</button>
+  <button role="tab" aria-selected="false" data-t="p4">04 作业服务</button>
+  <button role="tab" aria-selected="false" data-t="p5">05 数据与接口</button>
+  <button role="tab" aria-selected="false" data-t="p6">06 假 Worker</button>
+  <button role="tab" aria-selected="false" data-t="p7">07 验收与下一步</button>
+</nav>
+
+<main>
+
+<section class="panel active" id="p1">
+  <article class="card">
+    <h2><span class="num">01</span>顺序评估</h2>
+    <p class="lead">结论：方向是对的，但直接「先做页面 + 服务」会返工。需要三处调整。</p>
+
+    <div class="note ok">
+      <b>同意的部分：</b>教师工作台与作业服务确实是当前最该推进的部分。它们是<b>确定性强</b>的一层——
+      不依赖 OV 工具名、不依赖 Connector 注册方式、不依赖模型表现，可以立刻开工并自动化测试。
+      把不确定的执行层放到后面，是对的顺序。
+    </div>
+
+    <h3>调整一：先定契约与数据模型，再写页面</h3>
+    <p>
+      页面是最容易返工的部分。如果先写界面，接口字段一改，表单、列表、导出全部要跟着改。
+      所以顺序应是：<b>表结构 → 接口签名 → 校验规则 → 页面</b>。
+      页面里所有内容都来自接口，页面本身只负责展示与收集。
+    </p>
+
+    <h3>调整二：生成能力先用「假 Worker」，不要等联调</h3>
+    <p>
+      如果按「先联通 OV 与 DeepSeek，再做服务」的顺序，会在环境问题上卡住整条链路，
+      而环境问题（Node 版本、Connector 注册、OV 工具名）恰恰是最不可控的。
+      正确做法是定义一个与真实 Worker <b>完全同契约</b>的假 Worker：读取固定样例、返回固定草稿、可注入失败。
+      这样服务、页面、审核、导出、错误提示全部可以今天就做，等真实 Worker 就绪后<b>只替换一个实现</b>。
+    </p>
+
+    <h3>调整三：先确认代码放在哪个仓库</h3>
+    <p>
+      <code>scieval-vika-dev</code> 的定位是「教学设计评测与改稿闭环」，与「分层作业生成与审核」是两件事。
+      建议<b>独立新仓库</b>（如 <code>homework-studio</code>），只把 Vika 当依赖使用，不往里塞业务代码。
+      理由：许可证（AGPL-3.0）、升级节奏、以及别人 clone 该项目时不该被作业业务干扰。
+      <span class="chip todo">需你确认</span>
+    </p>
+
+    <h3>不该现在做的事</h3>
+    <table>
+      <thead><tr><th>先别做</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td>登录、多用户、班级与权限</td><td>v1 单教师单机，加了只会拖慢闭环</td></tr>
+        <tr><td>自动评分、自动判定达标</td><td>评分标准未验证，容易把不确定结论当质量保证</td></tr>
+        <tr><td>多渠道（飞书/微信）入口</td><td>网页足够；接入成本高、收益低</td></tr>
+        <tr><td>云端部署与并发</td><td>先把单人链路跑顺，再谈多实例</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note info">
+      <b>推荐的最小顺序：</b>契约 → 服务（含假 Worker）→ 页面 → 真实 Worker 替换 → 打磨。
+      每一步都有可验证的出口，任何一步卡住都不影响前面已完成的部分。
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="p2">
+  <article class="card">
+    <h2><span class="num">02</span>路线图</h2>
+    <p class="lead">四个阶段，按依赖排序；每阶段结束都有能拿给教师看的东西。</p>
+
+    <table>
+      <thead><tr><th>阶段</th><th>产出</th><th>完成标志（可验证）</th><th>依赖</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>S1 契约与骨架</b><br><span class="chip gray">1–2 天</span></td>
+          <td>数据表 DDL、接口清单、错误码、任务契约 Schema、假 Worker</td>
+          <td>用 curl 走通「建项目 → 提交生成 → 查询任务 → 拿到草稿」；失败场景返回约定错误码</td>
+          <td>无外部依赖</td>
+        </tr>
+        <tr>
+          <td><b>S2 服务完整化</b><br><span class="chip gray">2–3 天</span></td>
+          <td>编辑、审核、定稿、导出、版本冲突、任务取消、导入导出</td>
+          <td>自动化测试覆盖验收项 A2–A9；构造并发写能返回冲突而非覆盖</td>
+          <td>S1</td>
+        </tr>
+        <tr>
+          <td><b>S3 教师工作台</b><br><span class="chip gray">3–4 天</span></td>
+          <td>四个视图 + 长任务轮询 + 修订对照 + 审核操作</td>
+          <td>不写一行后端代码即可完成「填表 → 审核 → 导出」全流程</td>
+          <td>S2 接口冻结</td>
+        </tr>
+        <tr>
+          <td><b>S4 接入真实 Worker</b><br><span class="chip gray">视联调而定</span></td>
+          <td>OV 背景知识检索 + DeepSeek 生成 + 结构化校验</td>
+          <td>同一套页面与服务，把假 Worker 换掉后全流程仍通过；A10 生效</td>
+          <td>OV 实例可用、模型凭据、Connector 方案确定</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>为什么 S4 可以最后做</h3>
+    <p>
+      因为 S1 就把 Worker 定义成<b>接口</b>：<code>runTask(task) → result</code>。
+      假实现与真实现实现同一个接口，服务的其余部分完全不知道背后是谁。
+      这不是「先做假东西凑数」，而是<b>先固定边界，再填实现</b>——真实接入时改动面被限制在一个文件里。
+    </p>
+
+    <h3>可并行的事</h3>
+    <div class="grid3">
+      <div class="box"><b>整理 OV 背景知识初稿</b><small>知识范围、分层规则、审核清单，S1 期间就能写，属于内容工作不占代码进度</small></div>
+      <div class="box"><b>升级 Node 到 22.19+</b><small>本机为 22.16.0，低于要求。S1 之前处理，避免中途换环境</small></div>
+      <div class="box"><b>准备样例作业</b><small>教师手写一份 8 题的参考作业，用于校准生成结果与测试固定数据</small></div>
+    </div>
+
+    <div class="note plan">
+      <b>时间估算的前提：</b>单人在本机开发、无联调阻塞。一旦进入 S4，进度取决于 OV 与模型环境是否就绪，
+      不宜给出确定天数。
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="p3">
+  <article class="card">
+    <h2><span class="num">03</span>教师工作台</h2>
+    <p class="lead">四个视图，一条主线：配置 → 生成 → 审核 → 导出。不做多余页面。</p>
+
+    <table>
+      <thead><tr><th>视图</th><th>教师在这里做什么</th><th>主要接口</th></tr></thead>
+      <tbody>
+        <tr><td><b>V1 项目列表</b></td><td>看已有作业、新建、继续未完成的</td><td><code>GET /api/projects</code>、<code>POST /api/projects</code></td></tr>
+        <tr><td><b>V2 生成配置</b></td><td>填年级、主题、目标、范围、各层题量、用时；提交生成</td><td><code>POST /api/projects/{id}/generation-jobs</code></td></tr>
+        <tr><td><b>V3 题目审阅</b></td><td>逐题看、改、让 AI 改、标记通过或需修改</td><td><code>PATCH .../questions/{qid}</code>、<code>.../review</code>、<code>.../revision-jobs</code></td></tr>
+        <tr><td><b>V4 定稿导出</b></td><td>检查是否全部通过、选导出类型、下载</td><td><code>POST .../finalize</code>、<code>GET .../export</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>V1 项目列表</h3>
+    <div class="wf">
+      <div class="wf-bar">教师工作台 · 我的作业</div>
+      <div class="wf-body">
+        <div class="wf-main">
+          <div class="wf-label">进行中</div>
+          <div class="wf-item on">七年级 · 一元一次方程单元复习　<span class="chip gray">7 题 · 待审 3</span></div>
+          <div class="wf-item">八年级 · 一次函数图像　<span class="chip gray">草稿 · 未生成</span></div>
+          <div class="wf-label" style="margin-top:10px">已完成</div>
+          <div class="wf-item">七年级 · 有理数运算　<span class="chip gray">已定稿 · 11-12</span></div>
+          <div style="margin-top:10px"><span class="wf-btn">新建作业</span> <span class="wf-btn ghost">导入项目文件</span></div>
+        </div>
+      </div>
+    </div>
+    <p><b>规则：</b>列表项直接显示「待审几题」，让教师一眼知道下一步该做什么；空态给一句说明加「新建」按钮，不放插图。</p>
+
+    <h3>V2 生成配置</h3>
+    <div class="wf">
+      <div class="wf-bar">新建作业 · 教学配置</div>
+      <div class="wf-body">
+        <div class="wf-side">
+          <div class="wf-label">已学范围</div>
+          <div class="wf-field">等式的性质</div>
+          <div class="wf-field">移项</div>
+          <div class="wf-field">去括号 · 去分母</div>
+          <div class="wf-label" style="margin-top:8px">禁用范围</div>
+          <div class="wf-field">二元一次方程组</div>
+        </div>
+        <div class="wf-main">
+          <div class="wf-field">年级：七年级　　主题：一元一次方程单元复习</div>
+          <div class="wf-label">学习目标（可多行）</div>
+          <div class="wf-field">正确求解方程 / 说明变形依据 / 从情境中建立方程</div>
+          <div class="wf-label">各层题量</div>
+          <div class="wf-field">诊断 2　巩固 2　融通 2　探究 1　复查 1　　预计用时 25 分钟</div>
+          <div style="margin-top:8px"><span class="wf-btn">开始生成</span> <span class="wf-btn ghost">保存草稿</span></div>
+        </div>
+      </div>
+    </div>
+    <p><b>规则：</b>提交前在页面就地校验（主题非空、题目总数 4–16），不合格不发请求；提交后按钮变「生成中」并显示任务编号与已用时。</p>
+
+    <h3>V3 题目审阅（核心视图）</h3>
+    <div class="wf">
+      <div class="wf-bar">七年级 · 一元一次方程　第 3 / 8 题　状态：待审</div>
+      <div class="wf-body">
+        <div class="wf-side">
+          <div class="wf-item">1 诊断 · 已通过</div>
+          <div class="wf-item on">3 巩固 · 待审</div>
+          <div class="wf-item">4 巩固 · 需修改</div>
+          <div class="wf-item">5 融通 · 待审</div>
+          <div class="wf-item">7 探究 · 待审</div>
+        </div>
+        <div class="wf-main">
+          <div class="wf-label">题干</div>
+          <div class="wf-field">某班购买笔记本，每本 6 元，共花 96 元……列方程并求解。</div>
+          <div class="wf-label">答案 / 解析</div>
+          <div class="wf-field">x = 16　（解析：设数量为 x……）</div>
+          <div class="wf-label">来源</div>
+          <div class="wf-field">引用《一元一次方程知识范围》《分层设计规则》</div>
+          <div style="margin-top:8px">
+            <span class="wf-btn">通过</span>
+            <span class="wf-btn ghost">需修改</span>
+            <span class="wf-btn ghost">AI 帮我改</span>
+            <span class="wf-btn ghost">编辑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p><b>规则：</b>左侧是题目清单兼导航，右侧只显示当前一题，避免一屏塞 8 道题导致误判；「AI 帮我改」弹出并排对照，采用后才写库。</p>
+
+    <h3>V4 定稿与导出</h3>
+    <div class="wf">
+      <div class="wf-bar">定稿检查</div>
+      <div class="wf-body">
+        <div class="wf-main">
+          <div class="wf-item">8 题中 6 题已通过　<span class="chip stop">2 题待审：第 5、7 题</span></div>
+          <div class="wf-item">选做路径合计用时 9 分钟 · 在 25 分钟范围内</div>
+          <div style="margin-top:10px">
+            <span class="wf-btn">导出学生版</span>
+            <span class="wf-btn ghost">导出教师版</span>
+            <span class="wf-btn ghost">导出项目文件</span>
+            <span class="wf-btn ghost">标记定稿</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p><b>规则：</b>未全部通过时「标记定稿」置灰并说明缺哪几题；学生版永远不带答案，教师版带答案解析与来源标注。</p>
+
+    <h3>四个视图都要处理的状态</h3>
+    <table>
+      <thead><tr><th>状态</th><th>表现</th><th>不能出现的情况</th></tr></thead>
+      <tbody>
+        <tr><td>空</td><td>一句说明 + 主要动作按钮</td><td>空白页、只有转圈</td></tr>
+        <tr><td>加载</td><td>骨架占位，超过 300ms 才显示</td><td>闪烁的「加载中」文字</td></tr>
+        <tr><td>长任务</td><td>显示任务编号、已用时、可取消；失败给错误码与人话</td><td>无限转圈、无退路</td></tr>
+        <tr><td>冲突</td><td>提示「内容已更新」，提供刷新按钮，保留本地输入</td><td>静默覆盖用户修改</td></tr>
+        <tr><td>错误</td><td>按错误码给中文提示 + 下一步动作</td><td>弹出英文堆栈或空白对话框</td></tr>
+      </tbody>
+    </table>
+
+    <h3>刻意不做</h3>
+    <ul>
+      <li>不做富文本编辑器：题干用纯文本 + 简单换行，数学符号直接写，避免编辑器吃掉公式；</li>
+      <li>不做拖拽排序：题号由系统分配，教师改顺序的需求先用「删除 + 重新生成」满足；</li>
+      <li>不做暗色主题与动效：先保证在教室电脑上能看清、能打印。</li>
+    </ul>
+  </article>
+</section>
+
+<section class="panel" id="p4">
+  <article class="card">
+    <h2><span class="num">04</span>作业服务</h2>
+    <p class="lead">六个模块，依赖方向单一：接口层依赖业务层，业务层依赖存储与 Worker 接口，谁都不反向依赖。</p>
+
+    <table>
+      <thead><tr><th>模块</th><th>职责</th><th>允许依赖</th></tr></thead>
+      <tbody>
+        <tr><td><code>http.mjs</code></td><td>路由、解析请求、状态码、错误码映射</td><td>service、validate</td></tr>
+        <tr><td><code>service.mjs</code></td><td>业务动作：建项目、提交任务、改题、审核、定稿</td><td>store、validate、worker、export</td></tr>
+        <tr><td><code>validate.mjs</code></td><td>入参校验、模型输出结构校验、状态迁移合法性</td><td>仅 contracts</td></tr>
+        <tr><td><code>store.mjs</code></td><td>SQLite 读写、事务、乐观锁版本判断</td><td>仅数据库</td></tr>
+        <tr><td><code>worker.mjs</code></td><td>Worker 接口定义 + 假/真实现选择</td><td>无</td></tr>
+        <tr><td><code>export.mjs</code></td><td>学生版、教师版、项目 JSON 生成</td><td>store（只读）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>一次生成请求的生命周期</h3>
+    <ol class="flow">
+      <li><b>路由接收</b><small>校验 method、路径、Content-Type、请求体大小上限（如 64KB）</small></li>
+      <li><b>入参校验</b><small>主题非空、题量 4–16、用时 5–60 分钟；不合格返回 <code>E_CONFIG_INVALID</code>，不写库</small></li>
+      <li><b>幂等检查</b><small>同一项目 60 秒内已有 <code>queued/running</code> 生成任务则直接返回该任务号，避免重复扣费</small></li>
+      <li><b>建任务记录</b><small>写入 <code>jobs</code>，状态 <code>queued</code>，记录 <code>base_version</code></small></li>
+      <li><b>调用 Worker 接口</b><small>异步执行；期间任务保持 <code>running</code>，页面轮询</small></li>
+      <li><b>结果校验</b><small>字段齐全、题量与请求一致、编号唯一；不合格整份拒收，任务 <code>failed</code></small></li>
+      <li><b>事务写入</b><small>同事务内写题目、来源引用、任务完成状态；版本号 +1</small></li>
+      <li><b>返回</b><small>轮询接口给出 <code>completed</code> 与题目数量，页面跳转审阅视图</small></li>
+    </ol>
+
+    <h3>并发与版本</h3>
+    <p>
+      单机也可能并发：两个标签页、或 AI 结果与教师手动修改同时到达。规则只有一条——
+      <b>写操作必须带 <code>baseVersion</code>，与当前版本不一致就拒绝</b>，而不是覆盖。
+    </p>
+    <table>
+      <thead><tr><th>场景</th><th>处理</th></tr></thead>
+      <tbody>
+        <tr><td>教师改题，版本已变</td><td>返回 <code>E_VERSION_CONFLICT</code>，页面保留输入并提示刷新</td></tr>
+        <tr><td>AI 结果回来，题目已被改</td><td>任务标 <code>stale</code>，结果仅存 <code>proposals</code> 供参考，不写题目</td></tr>
+        <tr><td>重复提交生成</td><td>命中幂等窗口，返回同一 <code>taskId</code></td></tr>
+        <tr><td>任务执行中教师取消</td><td>状态 <code>cancelled</code>；Worker 结果回来时直接丢弃</td></tr>
+      </tbody>
+    </table>
+
+    <h3>配置项（环境变量）</h3>
+    <table>
+      <thead><tr><th>变量</th><th>作用</th><th>默认</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">PORT</td><td>服务端口</td><td>8080</td></tr>
+        <tr><td class="mono">DB_PATH</td><td>SQLite 文件位置</td><td>./data/homework.db</td></tr>
+        <tr><td class="mono">WORKER_IMPL</td><td><code>fake</code> 或 <code>vika</code></td><td>fake</td></tr>
+        <tr><td class="mono">DATA_DIR</td><td>导出产物目录</td><td>./data/exports</td></tr>
+        <tr><td class="mono">LOG_LEVEL</td><td>日志级别，永不含密钥</td><td>info</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note danger">
+      <b>三条硬约束：</b>① 服务不直接调用模型，全部经 Worker 接口；
+      ② 任何失败都不删除已有题目与审核记录；
+      ③ 写操作一律经事务并用版本号校验，不用「先读后写再覆盖」。
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="p5">
+  <article class="card">
+    <h2><span class="num">05</span>数据与接口</h2>
+    <p class="lead">表结构决定接口形状。先看表，再看接口，顺序不要反。</p>
+
+    <h3>5.1 表结构（SQLite）</h3>
+    <pre><span class="c">-- 项目：一次作业设计的容器</span>
+CREATE TABLE projects (
+  id            TEXT PRIMARY KEY,
+  grade         TEXT NOT NULL,
+  topic         TEXT NOT NULL,
+  objectives    TEXT NOT NULL,   <span class="c">-- JSON 数组</span>
+  learned_scope TEXT NOT NULL,   <span class="c">-- JSON 数组</span>
+  forbidden_scope TEXT,          <span class="c">-- JSON 数组，可为空</span>
+  tier_counts   TEXT NOT NULL,   <span class="c">-- JSON 对象</span>
+  target_minutes INTEGER NOT NULL,
+  status        TEXT NOT NULL,   <span class="c">-- draft | finalized</span>
+  version       INTEGER NOT NULL DEFAULT 1,
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);
+
+<span class="c">-- 题目：内容与审核状态分开存，状态变化不产生新内容版本</span>
+CREATE TABLE questions (
+  id            TEXT PRIMARY KEY,
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  seq           INTEGER NOT NULL,
+  tier          TEXT NOT NULL,
+  objective_ids TEXT NOT NULL,   <span class="c">-- JSON 数组</span>
+  stem          TEXT NOT NULL,
+  answer        TEXT NOT NULL,
+  solution      TEXT NOT NULL,
+  scaffold      TEXT,
+  minutes       INTEGER NOT NULL,
+  review_status TEXT NOT NULL,   <span class="c">-- pending | approved | needs_revision</span>
+  version       INTEGER NOT NULL DEFAULT 1,
+  updated_at    TEXT NOT NULL
+);
+
+<span class="c">-- 任务：只记执行事实，不存教学结论</span>
+CREATE TABLE jobs (
+  id            TEXT PRIMARY KEY,
+  project_id    TEXT NOT NULL,
+  question_id   TEXT,
+  type          TEXT NOT NULL,   <span class="c">-- generate_homework | revise_question</span>
+  status        TEXT NOT NULL,   <span class="c">-- queued | running | completed | failed | cancelled | stale</span>
+  base_version  INTEGER NOT NULL,
+  error_code    TEXT,
+  worker_impl   TEXT NOT NULL,   <span class="c">-- fake | vika</span>
+  elapsed_ms    INTEGER,
+  created_at    TEXT NOT NULL,
+  finished_at   TEXT
+);
+
+<span class="c">-- 提案：AI 修订结果，未采用也留档</span>
+CREATE TABLE proposals (
+  id            TEXT PRIMARY KEY,
+  question_id   TEXT NOT NULL,
+  job_id        TEXT NOT NULL,
+  base_version  INTEGER NOT NULL,
+  content       TEXT NOT NULL,   <span class="c">-- JSON：stem/answer/solution/scaffold</span>
+  status        TEXT NOT NULL,   <span class="c">-- open | applied | discarded</span>
+  created_at    TEXT NOT NULL
+);
+
+<span class="c">-- 审核记录：可回溯谁在何时通过</span>
+CREATE TABLE reviews (
+  id            TEXT PRIMARY KEY,
+  question_id   TEXT NOT NULL,
+  result        TEXT NOT NULL,
+  note          TEXT,
+  reviewed_at   TEXT NOT NULL
+);
+
+<span class="c">-- 来源引用：本次生成用了哪些背景知识</span>
+CREATE TABLE context_refs (
+  id            TEXT PRIMARY KEY,
+  project_id    TEXT NOT NULL,
+  job_id        TEXT NOT NULL,
+  uri           TEXT NOT NULL,
+  title         TEXT,
+  excerpt       TEXT,
+  source_version TEXT
+);</pre>
+
+    <h3>5.2 接口签名</h3>
+    <table>
+      <thead><tr><th>方法 / 路径</th><th>请求要点</th><th>成功响应</th><th>主要错误</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="mono">POST /api/projects</td>
+          <td>grade、topic、objectives[]、learnedScope[]、forbiddenScope[]、questionCounts{}、targetMinutes</td>
+          <td>201 + project（含 id、version=1、status=draft）</td>
+          <td>E_CONFIG_INVALID</td>
+        </tr>
+        <tr>
+          <td class="mono">GET /api/projects</td>
+          <td>可选 status 过滤</td>
+          <td>200 + 数组，每项含题目数与待审数</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="mono">GET /api/projects/{id}</td>
+          <td>—</td>
+          <td>200 + 项目、题目数组、任务摘要、来源引用</td>
+          <td>404</td>
+        </tr>
+        <tr>
+          <td class="mono">POST /api/projects/{id}/generation-jobs</td>
+          <td>config（同建项目字段）、baseVersion</td>
+          <td>202 + taskId、status=queued（或命中幂等返回已存在任务）</td>
+          <td>E_CONFIG_INVALID、E_VERSION_CONFLICT</td>
+        </tr>
+        <tr>
+          <td class="mono">GET /api/projects/{id}/jobs/{taskId}</td>
+          <td>—</td>
+          <td>200 + status、elapsedMs、errorCode、resultSummary</td>
+          <td>404</td>
+        </tr>
+        <tr>
+          <td class="mono">POST /api/projects/{id}/jobs/{taskId}/cancel</td>
+          <td>—</td>
+          <td>200 + status=cancelled（已完成则原样返回状态）</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="mono">PATCH /api/projects/{id}/questions/{qid}</td>
+          <td>要改的字段 + baseVersion</td>
+          <td>200 + 新 version、reviewStatus 回退为 pending</td>
+          <td>E_VERSION_CONFLICT</td>
+        </tr>
+        <tr>
+          <td class="mono">POST .../questions/{qid}/revision-jobs</td>
+          <td>instruction、baseVersion</td>
+          <td>202 + taskId</td>
+          <td>E_VERSION_CONFLICT</td>
+        </tr>
+        <tr>
+          <td class="mono">POST .../questions/{qid}/review</td>
+          <td>result（approved / needs_revision）、note</td>
+          <td>200 + 新审核状态 + 审核记录 id</td>
+          <td>E_VERSION_CONFLICT</td>
+        </tr>
+        <tr>
+          <td class="mono">POST .../proposals/{pid}/apply</td>
+          <td>baseVersion</td>
+          <td>200 + 新版题、状态 pending</td>
+          <td>E_VERSION_CONFLICT、E_TASK_STALE</td>
+        </tr>
+        <tr>
+          <td class="mono">POST /api/projects/{id}/finalize</td>
+          <td>—</td>
+          <td>200 + status=finalized</td>
+          <td>E_NOT_REVIEWED（列出未通过的题号）</td>
+        </tr>
+        <tr>
+          <td class="mono">GET /api/projects/{id}/export</td>
+          <td>view=student|teacher 或 format=json</td>
+          <td>200 + 文件流（Markdown 或 JSON）</td>
+          <td>404</td>
+        </tr>
+        <tr>
+          <td class="mono">POST /api/projects/import</td>
+          <td>项目 JSON</td>
+          <td>201 + 新项目 id 与警告列表</td>
+          <td>E_IMPORT_INVALID</td>
+        </tr>
+        <tr>
+          <td class="mono">GET /api/health</td>
+          <td>—</td>
+          <td>200 + 服务、数据库、Worker 实现状态</td>
+          <td>503（依赖不可用）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>5.3 导出格式（学生版片段）</h3>
+    <pre># 一元一次方程单元复习（学生版）
+
+姓名：__________　班级：__________　用时：建议 25 分钟
+
+## 一、诊断（每题 2 分钟）
+1. 某班购买笔记本，每本 6 元，共花 96 元。设购买 x 本，列方程并求解。
+   ＞ 提示：先想「总价 = 单价 × 数量」
+
+## 二、巩固
+2. ……
+
+<span class="c">-- 学生版到此为止：不含答案、不含解析、不含来源</span></pre>
+
+    <div class="note info">
+      <b>导出即定稿快照：</b>导出时把当时的内容完整写出，不引用数据库；
+      之后即使题目被改，已导出的文件内容不变。草稿状态下导出，文件头会标注「草稿」。
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="p6">
+  <article class="card">
+    <h2><span class="num">06</span>假 Worker 与真实替换</h2>
+    <p class="lead">把「调用模型」变成可替换的接口，是这套设计能提前开工的唯一原因。</p>
+
+    <h3>6.1 接口</h3>
+    <pre><span class="c">// worker.mjs —— 服务只认这个接口，不认实现</span>
+export async function runTask(task) {
+  <span class="c">// task: { taskId, type, projectId, questionId?, baseVersion, config, contextQuery }</span>
+  <span class="c">// 返回: { status: "completed" | "failed", errorCode?, draft?, contextRefs?, usage? }</span>
+}</pre>
+
+    <h3>6.2 假实现做什么</h3>
+    <table>
+      <thead><tr><th>行为</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>读取 <code>fixtures/draft-7g-equation.json</code> 返回固定草稿</td><td>让页面与服务开发不受模型影响</td></tr>
+        <tr><td>按请求的题量裁剪或复制题目</td><td>验证「题量不一致必须拒收」</td></tr>
+        <tr><td>支持注入失败：<code>E_MODEL_TIMEOUT</code>、<code>E_SCHEMA_INVALID</code></td><td>验证错误提示与「失败不毁数据」</td></tr>
+        <tr><td>可选延迟 3 秒</td><td>验证轮询、取消、重复提交抑制</td></tr>
+        <tr><td>返回带 <code>baseVersion</code> 的旧结果（可开关）</td><td>验证 <code>stale</code> 丢弃逻辑</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6.3 真实现要做的三件事</h3>
+    <ol class="flow">
+      <li><b>取背景知识</b><small>向 OV 检索知识范围、分层规则、审核清单；记录 uri 与片段，失败时显式失败</small></li>
+      <li><b>调用模型</b><small>把任务配置 + 背景知识 + 输出结构要求组成请求；要求返回结构化字段</small></li>
+      <li><b>返回同构结果</b><small>字段与假实现完全一致；结构不合格就返回 failed，不在 Worker 里「修补」</small></li>
+    </ol>
+
+    <h3>6.4 切换方式</h3>
+    <p>
+      <code>WORKER_IMPL=fake|vika</code> 一个环境变量切换，服务其余代码零改动。任务表记录 <code>worker_impl</code>，
+      便于区分「这批题是假数据还是真生成」，避免误把样例当成果。
+    </p>
+
+    <div class="note warn">
+      <b>必须防的坑：</b>开发期用假数据很容易忘记切换，最后把样例题当成生成结果导出。
+      因此页面在 <code>fake</code> 模式下<b>顶部常驻提示条</b>，导出文件头也标注「样例数据，非模型生成」。
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="p7">
+  <article class="card">
+    <h2><span class="num">07</span>验收与下一步</h2>
+    <p class="lead">每条验收都对应一个阶段，能自动化的就不靠人点。</p>
+
+    <table>
+      <thead><tr><th>编号</th><th>验收项</th><th>阶段</th><th>怎么测</th></tr></thead>
+      <tbody>
+        <tr><td>A1</td><td>提交生成立即返回任务号</td><td>S1</td><td>curl 断言 202 与 taskId</td></tr>
+        <tr><td>A2</td><td>结构不合格的结果不落库</td><td>S1</td><td>假 Worker 注入缺字段，断言题目数不变</td></tr>
+        <tr><td>A3</td><td>改题后审核状态回退</td><td>S2</td><td>先通过再改，断言 pending</td></tr>
+        <tr><td>A4</td><td>提案可对照、可回退</td><td>S2</td><td>应用后断言原内容留在 proposals</td></tr>
+        <tr><td>A5</td><td>有未审题时定稿被拒</td><td>S2</td><td>断言 409 且返回题号列表</td></tr>
+        <tr><td>A6</td><td>模型失败不破坏已有内容</td><td>S2</td><td>注入超时，断言题目与审核记录不变</td></tr>
+        <tr><td>A7</td><td>重复点击只产生一个任务</td><td>S2</td><td>并发两次提交，断言同一 taskId</td></tr>
+        <tr><td>A8</td><td>学生版无答案</td><td>S2</td><td>导出文本断言不含「解析」与答案字段</td></tr>
+        <tr><td>A9</td><td>导出与日志不含密钥</td><td>S2</td><td>全文检索断言无密钥片段</td></tr>
+        <tr><td>A10</td><td>OV 不可用时显式失败</td><td>S4</td><td>断开 OV，断言 failed 而非生成无来源草稿</td></tr>
+      </tbody>
+    </table>
+
+    <h3>下一步：我建议先做这三件（顺序不可换）</h3>
+    <ol class="flow">
+      <li><b>落地契约文件</b><small>建 <code>contracts/</code>：项目、任务、结果三个 JSON Schema，加一份 fixtures 样例草稿。约半天</small></li>
+      <li><b>服务骨架跑通</b><small>SQLite 建表、健康检查、建项目、提交任务、查询任务、假 Worker 串起来。用 curl 验证 A1/A2</small></li>
+      <li><b>再开页面</b><small>接口冻结后写四个视图，此时页面只调用已验证的接口，返工概率最低</small></li>
+    </ol>
+
+    <h3>还需要你决定的两件事</h3>
+    <table>
+      <thead><tr><th>问题</th><th>我的建议</th></tr></thead>
+      <tbody>
+        <tr><td>代码放哪</td><td>独立新仓库 <code>homework-studio</code>，Vika 作为依赖</td></tr>
+        <tr><td>Node 版本</td><td>先升到 22.19+ 或直接用 24，避免中途换环境</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note plan">
+      <b>这份设计的边界：</b>只覆盖「配置 → 生成 → 审核 → 导出」的单机单教师闭环。
+      多教师、班级数据、自动评分、多渠道入口都不在范围内，等闭环跑顺再说。
+    </div>
+  </article>
+</section>
+
+</main>
+
+<footer class="foot">
+  教师工作台与作业服务 · 设计稿 v1 · 单文件离线文档，无外部依赖，可打印或另存 PDF<br>
+  本页为设计说明，未包含实现代码；接口与表结构可按评审意见调整。
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
+  var panels = Array.prototype.slice.call(document.querySelectorAll("section.panel"));
+  function show(id) {
+    panels.forEach(function (p) { p.classList.toggle("active", p.id === id); });
+    tabs.forEach(function (b) {
+      b.setAttribute("aria-selected", b.getAttribute("data-t") === id ? "true" : "false");
+    });
+    if (window.history && history.replaceState) history.replaceState(null, "", "#" + id);
+  }
+  tabs.forEach(function (b) {
+    b.addEventListener("click", function () { show(b.getAttribute("data-t")); });
+  });
+  var hash = (location.hash || "").replace("#", "");
+  if (hash && document.getElementById(hash)) show(hash);
+})();
+</script>
+</body>
+</html>

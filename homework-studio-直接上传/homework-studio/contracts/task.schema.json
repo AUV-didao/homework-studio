@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "homework-studio/task.schema.json",
+  "title": "Worker 任务与结果契约",
+  "definitions": {
+    "task": {
+      "type": "object",
+      "required": ["taskId", "type", "projectId", "baseVersion"],
+      "properties": {
+        "taskId": { "type": "string" },
+        "type": { "enum": ["generate_homework", "revise_question"] },
+        "projectId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "baseVersion": { "type": "integer", "minimum": 1 },
+        "instruction": { "type": "string", "maxLength": 500 },
+        "config": { "$ref": "project.schema.json" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["completed", "failed"] },
+        "errorCode": { "type": "string" },
+        "errorDetail": { "type": "object" },
+        "draft": { "$ref": "draft.schema.json" },
+        "revision": { "type": "object" },
+        "contextRefs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["uri"],
+            "properties": {
+              "uri": { "type": "string" },
+              "title": { "type": "string" },
+              "excerpt": { "type": "string" },
+              "sourceVersion": { "type": "string" }
+            }
+          }
+        },
+        "usage": { "type": "object" }
+      }
+    }
+  },
+  "description": "Worker 只暴露一个方法 runTask(task) => result。真实实现（vika）必须先从 OV 取得背景知识并记录 contextRefs；取不到时显式返回 failed / E_CONTEXT_UNAVAILABLE，不得返回无来源草稿。"
+}
