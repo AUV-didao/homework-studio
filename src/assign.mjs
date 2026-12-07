@@ -1,0 +1,115 @@
+// /assign 分发作业（I-09）：publish / status / close。
+// publish 即冻结：题目快照与判据版本定格进作业记录，事后改题库/判据
+// 不影响已发布作业；收件人逐人绑定分层变体与支持；同一草稿不可重复发布。
+// 变体语义：variant_key='base' 的题为全员共有，其余变体的题只发给绑该
+// 变体的收件人——学生的卷面 = base 题 + 自己变体的题。
+import { randomUUID } from 'node:crypto';
+import { ToolError } from './tools/dispatch.mjs';
+import { isClassMember } from './accounts.mjs';
+
+const now = () => new Date().toISOString();
+
+function loadOwnedAssignment(db, actor, assignmentId) {
+  const a = db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
+  if (!a) throw new ToolError('not_found', '作业不存在');
+  if (a.teacher_id !== actor.id) throw new ToolError('forbidden', '无权操作他人作业');
+  return a;
+}
+
+function publish(ctx, { draftId, recipients }) {
+  const db = ctx.db;
+  const draft = db.prepare('SELECT * FROM drafts WHERE id = ?').get(draftId);
+  if (!draft) throw new ToolError('not_found', '草稿不存在');
+  if (draft.teacher_id !== ctx.actor.id) throw new ToolError('forbidden', '无权发布他人草稿');
+  if (draft.status !== 'draft') throw new ToolError('invalid_state', '该草稿已发布，不可重复发布');
+
+  const items = db.prepare('SELECT * FROM draft_items WHERE draft_id = ? ORDER BY ordinal').all(draftId);
+  if (!items.length) throw new ToolError('invalid_state', '草稿没有题目');
+  const variantKeys = [...new Set(items.map((i) => i.variant_key))];
+
+  let targets;
+  if (recipients?.length) {
+    targets = recipients.map((r) => ({
+      studentId: r.studentId,
+      variantKey: r.variantKey ?? 'base',
+      support: r.support ?? {},
+    }));
+  } else {
+    if (variantKeys.length > 1) {
+      throw new ToolError('invalid_params', '草稿有多个分层变体，发布时须显式给出每名收件人的变体');
+    }
+    const members = db.prepare('SELECT user_id FROM class_members WHERE class_id = ?').all(draft.class_id);
+    targets = members.map((m) => ({ studentId: m.user_id, variantKey: variantKeys[0] ?? 'base', support: {} }));
+  }
+  for (const t of targets) {
+    if (!isClassMember(db, draft.class_id, t.studentId)) {
+      throw new ToolError('invalid_params', `收件人 ${t.studentId} 不是该班成员`);
+    }
+    if (!variantKeys.includes(t.variantKey)) {
+      throw new ToolError('invalid_params', `变体 ${t.variantKey} 不在草稿中`);
+    }
+  }
+
+  const assignment = { id: randomUUID() };
+  const t = now();
+  db.exec('BEGIN');
+  try {
+    db.prepare(
+      `INSERT INTO assignments (id, class_id, teacher_id, draft_id, title, unit, status, criteria_version_id, created_at, published_at)
+       VALUES (?,?,?,?,?,?, 'published', ?, ?, ?)`,
+    ).run(assignment.id, draft.class_id, draft.teacher_id, draft.id, draft.title, draft.unit,
+      draft.criteria_version_id, t, t);
+    const insertItem = db.prepare(
+      `INSERT INTO assignment_items (id, assignment_id, ordinal, variant_key, prompt, item_type, difficulty, exam_method, goal_id, original_classification, final_classification)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    );
+    for (const it of items) {
+      insertItem.run(randomUUID(), assignment.id, it.ordinal, it.variant_key, it.prompt,
+        it.item_type, it.difficulty, it.exam_method, it.goal_id,
+        it.original_classification, it.final_classification);
+    }
+    const insertRecipient = db.prepare(
+      'INSERT INTO assignment_recipients (id, assignment_id, student_id, variant_key, support) VALUES (?,?,?,?,?)',
+    );
+    for (const target of targets) {
+      insertRecipient.run(randomUUID(), assignment.id, target.studentId, target.variantKey,
+        JSON.stringify(target.support));
+    }
+    db.prepare("UPDATE drafts SET status = 'published', updated_at = ? WHERE id = ?").run(t, draftId);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+  return { assignmentId: assignment.id, recipientCount: targets.length, itemCount: items.length, frozenCriteriaVersionId: draft.criteria_version_id };
+}
+
+function status(ctx, { assignmentId }) {
+  const db = ctx.db;
+  const a = loadOwnedAssignment(db, ctx.actor, assignmentId);
+  const recipients = db.prepare(
+    `SELECT r.student_id, r.variant_key, u.display_name FROM assignment_recipients r
+     JOIN users u ON u.id = r.student_id WHERE r.assignment_id = ?`,
+  ).all(assignmentId);
+  const submitted = new Set(db.prepare(
+    "SELECT DISTINCT student_id FROM submissions WHERE assignment_id = ? AND kind = 'initial'",
+  ).all(assignmentId).map((r) => r.student_id));
+  return {
+    assignmentId, status: a.status, title: a.title,
+    recipientCount: recipients.length,
+    submittedCount: recipients.filter((r) => submitted.has(r.student_id)).length,
+    pending: recipients.filter((r) => !submitted.has(r.student_id))
+      .map((r) => ({ studentId: r.student_id, displayName: r.display_name, variantKey: r.variant_key })),
+  };
+}
+
+function close(ctx, { assignmentId }) {
+  const db = ctx.db;
+  loadOwnedAssignment(db, ctx.actor, assignmentId);
+  db.prepare("UPDATE assignments SET status = 'closed' WHERE id = ?").run(assignmentId);
+  return { assignmentId, status: 'closed' };
+}
+
+export function assignHandlers() {
+  return { homework_assign: { publish, status, close } };
+}
