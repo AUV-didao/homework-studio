@@ -16,7 +16,7 @@ function fixture() {
     { username: 's2', displayName: '学生乙', password: 'pw' },
   ]);
   C.saveCriteria(db, { scopeKey: '一元一次方程', content: { rules: ['v1'] }, createdBy: t.id });
-  const d = createDispatcher({ db, handlers: { ...buildHandlers(), ...assignHandlers() } });
+  const d = createDispatcher({ db, handlers: [buildHandlers(), assignHandlers()] });
   const items = Array.from({ length: 8 }, (_, i) => ({
     prompt: `题 ${i + 1}`, itemType: '解答', difficulty: '基础',
     variantKey: i % 2 ? 'support' : 'base',

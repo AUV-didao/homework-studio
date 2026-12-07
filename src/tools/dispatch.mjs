@@ -49,8 +49,13 @@ export function createDispatcher({ db, handlers = {}, recallProvider = null }) {
       ok: true, tool: t.name, actions: Object.keys(t.actions),
     }));
   }
-  for (const [tool, actions] of Object.entries(handlers)) {
-    for (const [action, fn] of Object.entries(actions)) register(tool, action, fn);
+  // handlers 可为单个映射或映射数组；按 工具→动作 逐项合并，
+  // 不同来源对同一工具的动作互补而不是互相覆盖。
+  const handlerSets = Array.isArray(handlers) ? handlers : [handlers];
+  for (const set of handlerSets) {
+    for (const [tool, actions] of Object.entries(set)) {
+      for (const [action, fn] of Object.entries(actions)) register(tool, action, fn);
+    }
   }
   const recall = recallProvider ?? getRecallProvider(db);
 
