@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import Diagnosis from '../../learning-diagnosis.js';
+import Diagnosis from '../homework-studio-直接上传/learning-diagnosis.js';
 
 const GOAL = 'eq-all-quantities';
 const NAME = '把情境中的全部已知量列入方程';
