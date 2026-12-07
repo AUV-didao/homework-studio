@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homework-studio · 检查批改看板</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  .grid { display: grid; gap: 12px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  .bar { height: 8px; background: #e8e8ed; border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); }
+  details summary { cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+    <a href="/teacher.html" style="color:var(--accent);text-decoration:none">← 回会话</a>
+    <h1 style="font-size:22px;margin:0">检查批改看板</h1>
+    <select id="assignmentSelect" style="padding:8px;border-radius:8px;border:1px solid var(--line)"></select>
+  </header>
+  <p id="err" class="error"></p>
+  <section id="board" class="grid" hidden>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:17px">提交进度</h2>
+      <div class="bar"><div id="progressBar"></div></div>
+      <p class="muted" id="progressText"></p>
+      <div id="pendingList" class="muted"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:17px">优先核对</h2>
+      <div id="priorityList" class="grid"></div>
+    </div>
+    <div>
+      <h2 style="font-size:17px">逐题讲评（错因分组）</h2>
+      <div id="itemList" class="grid"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:17px">学情矩阵（学生 × 观察目标）</h2>
+      <div id="matrixWrap" style="overflow-x:auto"></div>
+    </div>
+  </section>
+</main>
+<script src="/dashboard.js"></script>
+</body>
+</html>

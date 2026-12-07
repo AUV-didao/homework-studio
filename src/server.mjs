@@ -185,6 +185,35 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             goals: C.listGoals(db, unit),
           });
         }
+        if (req.method === 'GET' && path === '/api/teacher/assignments') {
+          const classId = url.searchParams.get('classId');
+          if (!classId || !A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const rows = db.prepare(
+            'SELECT id, title, unit, status, published_at FROM assignments WHERE class_id = ? ORDER BY published_at DESC',
+          ).all(classId);
+          return sendJson(res, 200, { assignments: rows });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/dashboard') {
+          // 看板数据全部经 /check 同一分发路径现算，不另算一套口径
+          const classId = url.searchParams.get('classId');
+          const assignmentId = url.searchParams.get('assignmentId') ?? undefined;
+          if (!classId) return sendJson(res, 400, { error: '须给出 classId' });
+          const summary = dispatcher.dispatch(user, 'homework_check', 'review_summary',
+            assignmentId ? { assignmentId } : {}, { classId });
+          const subs = dispatcher.dispatch(user, 'homework_check', 'submissions',
+            { assignmentId: summary.assignmentId }, { classId });
+          const learning = dispatcher.dispatch(user, 'homework_check', 'learning', {}, { classId });
+          return sendJson(res, 200, { summary, submissions: subs.students, learning });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/student-detail') {
+          const detail = dispatcher.dispatch(user, 'homework_check', 'student_detail', {
+            studentId: url.searchParams.get('studentId'),
+            assignmentId: url.searchParams.get('assignmentId') ?? undefined,
+          }, { classId: url.searchParams.get('classId') });
+          return sendJson(res, 200, detail);
+        }
         if (req.method === 'POST' && path === '/api/conversations') {
           const body = await readJson(req);
           const classId = body.classId ?? null;
