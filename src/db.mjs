@@ -1,0 +1,227 @@
+// 单库数据层（I-04）：整个平台只有一个 SQLite 库。
+// 迁移按版本号顺序执行、可重复运行（已执行的跳过），记录在 schema_migrations。
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export const MIGRATIONS = [
+  {
+    version: 1,
+    name: 'core-schema',
+    sql: `
+    CREATE TABLE users (
+      id TEXT PRIMARY KEY,
+      role TEXT NOT NULL CHECK (role IN ('teacher','student')),
+      username TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      revoked_at TEXT
+    );
+    CREATE TABLE classes (
+      id TEXT PRIMARY KEY,
+      teacher_id TEXT NOT NULL REFERENCES users(id),
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE class_members (
+      class_id TEXT NOT NULL REFERENCES classes(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      PRIMARY KEY (class_id, user_id)
+    );
+    CREATE TABLE standards (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT '',
+      content TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE goals (
+      id TEXT PRIMARY KEY,
+      unit TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('unit_target','observation')),
+      standard_id TEXT REFERENCES standards(id),
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE criteria_versions (
+      id TEXT PRIMARY KEY,
+      scope_key TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      created_by TEXT NOT NULL REFERENCES users(id),
+      created_at TEXT NOT NULL,
+      UNIQUE (scope_key, version)
+    );
+    CREATE TABLE drafts (
+      id TEXT PRIMARY KEY,
+      class_id TEXT NOT NULL REFERENCES classes(id),
+      teacher_id TEXT NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL,
+      unit TEXT NOT NULL DEFAULT '',
+      mode TEXT NOT NULL CHECK (mode IN ('by_goal','reinforcement','comprehensive')),
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      quotas TEXT NOT NULL DEFAULT '{}',
+      criteria_version_id TEXT REFERENCES criteria_versions(id),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE draft_items (
+      id TEXT PRIMARY KEY,
+      draft_id TEXT NOT NULL REFERENCES drafts(id),
+      ordinal INTEGER NOT NULL,
+      variant_key TEXT NOT NULL DEFAULT 'base',
+      prompt TEXT NOT NULL,
+      item_type TEXT NOT NULL DEFAULT '',
+      difficulty TEXT NOT NULL DEFAULT '',
+      exam_method TEXT,
+      goal_id TEXT REFERENCES goals(id),
+      original_classification TEXT NOT NULL DEFAULT '{}',
+      final_classification TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE assignments (
+      id TEXT PRIMARY KEY,
+      class_id TEXT NOT NULL REFERENCES classes(id),
+      teacher_id TEXT NOT NULL REFERENCES users(id),
+      draft_id TEXT REFERENCES drafts(id),
+      title TEXT NOT NULL,
+      unit TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published','closed')),
+      criteria_version_id TEXT REFERENCES criteria_versions(id),
+      revision_open INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      published_at TEXT NOT NULL
+    );
+    CREATE TABLE assignment_items (
+      id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL REFERENCES assignments(id),
+      ordinal INTEGER NOT NULL,
+      variant_key TEXT NOT NULL DEFAULT 'base',
+      prompt TEXT NOT NULL,
+      item_type TEXT NOT NULL DEFAULT '',
+      difficulty TEXT NOT NULL DEFAULT '',
+      exam_method TEXT,
+      goal_id TEXT REFERENCES goals(id),
+      original_classification TEXT NOT NULL DEFAULT '{}',
+      final_classification TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE assignment_recipients (
+      id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL REFERENCES assignments(id),
+      student_id TEXT NOT NULL REFERENCES users(id),
+      variant_key TEXT NOT NULL DEFAULT 'base',
+      support TEXT NOT NULL DEFAULT '{}',
+      UNIQUE (assignment_id, student_id)
+    );
+    CREATE TABLE submissions (
+      id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL REFERENCES assignments(id),
+      student_id TEXT NOT NULL REFERENCES users(id),
+      kind TEXT NOT NULL DEFAULT 'initial' CHECK (kind IN ('initial','revision')),
+      hint_seen INTEGER NOT NULL DEFAULT 0,
+      received_at TEXT NOT NULL
+    );
+    CREATE TABLE answers (
+      id TEXT PRIMARY KEY,
+      submission_id TEXT NOT NULL REFERENCES submissions(id),
+      assignment_item_id TEXT NOT NULL REFERENCES assignment_items(id),
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (submission_id, assignment_item_id)
+    );
+    CREATE TABLE judgments (
+      id TEXT PRIMARY KEY,
+      answer_id TEXT NOT NULL REFERENCES answers(id),
+      source TEXT NOT NULL CHECK (source IN ('auto','teacher')),
+      verdict TEXT NOT NULL CHECK (verdict IN ('correct','wrong','partial','unjudgeable')),
+      cause TEXT NOT NULL DEFAULT '',
+      evidence_quote TEXT NOT NULL DEFAULT '',
+      criteria_version_id TEXT REFERENCES criteria_versions(id),
+      superseded INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE corrections (
+      id TEXT PRIMARY KEY,
+      answer_id TEXT NOT NULL REFERENCES answers(id),
+      teacher_id TEXT NOT NULL REFERENCES users(id),
+      from_judgment_id TEXT REFERENCES judgments(id),
+      verdict TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE ai_tasks (
+      id TEXT PRIMARY KEY,
+      answer_id TEXT NOT NULL UNIQUE REFERENCES answers(id),
+      kind TEXT NOT NULL DEFAULT 'grade',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','processing','done','failed')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE conversations (
+      id TEXT PRIMARY KEY,
+      teacher_id TEXT NOT NULL REFERENCES users(id),
+      class_id TEXT REFERENCES classes(id),
+      title TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE messages (
+      id TEXT PRIMARY KEY,
+      conversation_id TEXT NOT NULL REFERENCES conversations(id),
+      role TEXT NOT NULL,
+      content TEXT NOT NULL DEFAULT '',
+      attachments TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    `,
+  },
+];
+
+export function openDb(path) {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA foreign_keys = ON;');
+  migrate(db);
+  return db;
+}
+
+export function migrate(db) {
+  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL
+  );`);
+  const applied = new Set(
+    db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version),
+  );
+  for (const m of MIGRATIONS) {
+    if (applied.has(m.version)) continue;
+    db.exec('BEGIN');
+    try {
+      db.exec(m.sql);
+      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)')
+        .run(m.version, m.name, new Date().toISOString());
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}
+
+export function listTables(db) {
+  return db.prepare(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+  ).all().map((r) => r.name);
+}
