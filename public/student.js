@@ -31,6 +31,7 @@ async function boot() {
   try {
     const { assignments } = await api('/api/student/assignments');
     $('loginView').hidden = true;
+    $('pwView').hidden = false;
     const name = me?.displayName || me?.username || localStorage.getItem('hs_student_name') || '';
     $('who').textContent = name ? `${name} · 已登录` : '已登录';
     $('logoutBtn').hidden = false;
@@ -42,9 +43,37 @@ function showLogin() {
   $('loginView').hidden = false;
   $('listView').hidden = true;
   $('detailView').hidden = true;
+  $('pwView').hidden = true;
   $('logoutBtn').hidden = true;
   $('who').textContent = '';
 }
+
+$('stuChangeBtn').onclick = async () => {
+  const err = $('stuPwErr');
+  const ok = $('stuPwOk');
+  err.textContent = '';
+  ok.textContent = '';
+  const cur = $('stuCurPass').value;
+  const next = $('stuNewPass').value;
+  const next2 = $('stuNewPass2').value;
+  if (!cur || !next) { err.textContent = '请把当前密码和新密码都填上'; return; }
+  if (next.length < 4) { err.textContent = '新密码至少 4 位'; return; }
+  if (next !== next2) { err.textContent = '两次输入的新密码不一致'; return; }
+  try {
+    await api('/api/student/me/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: cur, newPassword: next }),
+    });
+    ok.textContent = '密码已修改，正在退出，请用新密码重新登录。';
+    setTimeout(() => {
+      localStorage.removeItem('hs_student_token');
+      localStorage.removeItem('hs_student_name');
+      token = '';
+      me = null;
+      showLogin();
+    }, 1200);
+  } catch (e) { err.textContent = e.message; }
+};
 
 $('loginBtn').onclick = async () => {
   try {

@@ -140,6 +140,20 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
         return sendJson(res, 200, { ok: true });
       }
 
+      if (req.method === 'POST' && path === '/api/student/me/password') {
+        // 学生自助改密（I-33）：与教师改密同一口径——验旧密、新密至少 4 位、复用 resetPassword（改后全部会话失效）
+        const user = authUser(db, req);
+        if (!user) return sendJson(res, 401, { error: '未登录' });
+        if (user.role !== 'student') return sendJson(res, 403, { error: '学生端只对学生开放' });
+        const body = await readJson(req);
+        const ok = A.verifyCredentials(db, user.username, String(body.currentPassword ?? ''));
+        if (!ok) return sendJson(res, 400, { error: '当前密码不正确' });
+        const next = String(body.newPassword ?? '');
+        if (next.length < 4) return sendJson(res, 400, { error: '新密码至少 4 位' });
+        A.resetPassword(db, user.id, next);
+        return sendJson(res, 200, { ok: true, relogin: true });
+      }
+
       const studentMatch = /^\/api\/student\/assignments(?:\/([\w-]+))?$/.exec(path);
       if (studentMatch) {
         const user = authUser(db, req);
