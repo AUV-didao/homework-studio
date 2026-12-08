@@ -35,7 +35,9 @@ async function boot() {
     const name = me?.displayName || me?.username || localStorage.getItem('hs_student_name') || '';
     $('who').textContent = name ? `${name} · 已登录` : '已登录';
     $('logoutBtn').hidden = false;
+    $('notifBtn').hidden = false;
     renderList(assignments);
+    refreshNotifCount();
   } catch { showLogin(); }
 }
 
@@ -44,9 +46,69 @@ function showLogin() {
   $('listView').hidden = true;
   $('detailView').hidden = true;
   $('pwView').hidden = true;
+  $('notifView').hidden = true;
   $('logoutBtn').hidden = true;
+  $('notifBtn').hidden = true;
   $('who').textContent = '';
 }
+
+// 站内通知（I-36）：未读数挂在顶栏入口上，点开看列表，可全部标已读。
+let notifCache = [];
+async function refreshNotifCount() {
+  try {
+    const data = await api('/api/notifications');
+    notifCache = data.notifications;
+    $('notifBtn').textContent = data.unreadCount ? `通知（${data.unreadCount}）` : '通知';
+    return data;
+  } catch { return null; }
+}
+
+function renderNotifs() {
+  const box = $('notifList');
+  box.innerHTML = notifCache.length ? '' : '<p class="muted">暂无通知。</p>';
+  for (const n of notifCache) {
+    const row = document.createElement('div');
+    row.className = `notif-row${n.read ? ' read' : ''}`;
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const grow = document.createElement('div');
+    grow.style.flex = '1';
+    const title = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = n.title;
+    title.appendChild(strong);
+    const body = document.createElement('div');
+    body.className = 'muted';
+    body.textContent = n.body || '';
+    const time = document.createElement('div');
+    time.className = 'muted';
+    time.style.fontSize = '12px';
+    time.textContent = (n.createdAt || '').slice(0, 19).replace('T', ' ');
+    grow.append(title, body, time);
+    row.append(dot, grow);
+    if (!n.read) {
+      row.title = '点击标为已读';
+      row.onclick = async () => {
+        await api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ id: n.id }) });
+        await refreshNotifCount();
+        renderNotifs();
+      };
+    }
+    box.appendChild(row);
+  }
+}
+
+$('notifBtn').onclick = async () => {
+  await refreshNotifCount();
+  renderNotifs();
+  $('notifView').hidden = false;
+};
+$('notifCloseBtn').onclick = () => { $('notifView').hidden = true; };
+$('notifReadBtn').onclick = async () => {
+  await api('/api/notifications/read', { method: 'POST', body: '{}' });
+  await refreshNotifCount();
+  renderNotifs();
+};
 
 $('stuChangeBtn').onclick = async () => {
   const err = $('stuPwErr');

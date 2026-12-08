@@ -35,6 +35,7 @@ const HS_NAV = [
     { key: 'compose', href: '/compose.html', icon: '🧩', label: '出题' },
     { key: 'dashboard', href: '/dashboard.html', icon: '📊', label: '检查批改看板' },
     { key: 'assignments', href: '/assignments.html', icon: '📚', label: '作业' },
+    { key: 'notifications', href: '/notifications.html', icon: '🔔', label: '通知' },
   ] },
   { block: '管理', items: [
     { key: 'classes', href: '/classes.html', icon: '👥', label: '班级管理' },
@@ -161,6 +162,19 @@ async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
     if (av) av.textContent = (user.displayName || user.username || '师').slice(0, 1);
     const meta = document.getElementById('hsUserMeta');
     if (meta) meta.textContent = `@${user.username} · 教师`;
+    // 通知未读数（I-36）：挂到左栏「通知」入口上；取不到不挡壳。
+    try {
+      const { unreadCount } = await hsApi('/api/notifications');
+      if (unreadCount > 0) {
+        const navBtn = sb?.querySelector('[data-href="/notifications.html"]');
+        if (navBtn) {
+          const badge = document.createElement('span');
+          badge.className = 'notif-badge';
+          badge.textContent = String(unreadCount);
+          navBtn.appendChild(badge);
+        }
+      }
+    } catch { /* 通知数取不到不挡壳 */ }
     const sel = document.getElementById('hsClassSelect');
     let current = hsClassId();
     if (sel) {

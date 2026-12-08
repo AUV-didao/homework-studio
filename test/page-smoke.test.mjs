@@ -522,6 +522,18 @@ test('S11 配额页启动：共享壳＋当前配额表单就绪', async () => {
   } finally { fx.server.close(); }
 });
 
+test('S12 通知页启动：共享壳＋通知列表就绪（I-36）', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'notifications', scripts: TEACHER_SCRIPTS('notifications'),
+      ready: ({ $ }) => $('notifRoot') && $('notifRoot').textContent.includes('暂无通知')
+        && $('sidebar').textContent.includes('通知'),
+    });
+    assert.ok($('notifRoot').textContent.includes('没有未读通知'), '通知页应显示未读状态');
+  } finally { fx.server.close(); }
+});
+
 test('S10 冒烟网自证：把出题页的 hsInitShell 换成不存在的 hsMount，同一流程必须报红', async () => {
   const fx = await fixture();
   try {

@@ -21,8 +21,17 @@
 <main>
   <header class="top">
     <h1 style="font-size:22px;margin:0">我的作业</h1>
-    <span style="display:flex;gap:8px;align-items:center"><span id="who" class="muted"></span><button class="ghost small" id="logoutBtn" hidden>退出</button></span>
+    <span style="display:flex;gap:8px;align-items:center"><span id="who" class="muted"></span><button class="ghost small" id="notifBtn" hidden>通知</button><button class="ghost small" id="logoutBtn" hidden>退出</button></span>
   </header>
+
+  <section id="notifView" class="card" hidden style="margin-bottom:12px">
+    <h2 style="margin-top:0;font-size:18px">通知</h2>
+    <div id="notifList"></div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button id="notifReadBtn" class="secondary small">全部标已读</button>
+      <button id="notifCloseBtn" class="ghost small">收起</button>
+    </div>
+  </section>
 
   <section id="loginView" class="card">
     <h2 style="margin-top:0;font-size:18px">学生登录</h2>
