@@ -6,7 +6,7 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
 import * as C from './criteria.mjs';
-import { getStudentPaper, submitAnswers } from './submissions.mjs';
+import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
 import { ToolError, createDispatcher } from './tools/dispatch.mjs';
 import { buildHandlers } from './build.mjs';
@@ -251,9 +251,15 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             return sendJson(res, 403, { error: '无权访问该班级' });
           }
           const rows = db.prepare(
-            'SELECT id, title, unit, status, published_at FROM assignments WHERE class_id = ? ORDER BY published_at DESC',
+            'SELECT id, title, unit, status, published_at, revision_open FROM assignments WHERE class_id = ? ORDER BY published_at DESC',
           ).all(classId);
           return sendJson(res, 200, { assignments: rows });
+        }
+        const revMatch = /^\/api\/teacher\/assignments\/([\w-]+)\/revision$/.exec(path);
+        if (req.method === 'POST' && revMatch) {
+          // 订正开关（I-26）：复用数据层 setRevisionOpen（内含归属校验），不新写逻辑
+          const body = await readJson(req);
+          return sendJson(res, 200, setRevisionOpen(db, user.id, revMatch[1], !!body.open));
         }
         if (req.method === 'GET' && path === '/api/teacher/dashboard') {
           // 看板数据全部经 /check 同一分发路径现算，不另算一套口径
