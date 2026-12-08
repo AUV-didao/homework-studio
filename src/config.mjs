@@ -55,6 +55,14 @@ export function validateQuotas(quotas) {
   return errors;
 }
 
+// 登录限流配置（I-37）：同一「账号+来源」连续失败达 maxFailures 次，
+// 锁定 lockMs；失败计数只在 windowMs 窗口内累计，登录成功即清零。
+export const LOGIN_THROTTLE = {
+  maxFailures: 5,
+  windowMs: 10 * 60 * 1000,
+  lockMs: 5 * 60 * 1000,
+};
+
 export function setQuotas(db, classId, quotas) {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .run(`quotas:${classId}`, JSON.stringify(quotas));
