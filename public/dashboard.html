@@ -5,47 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>homework-studio · 检查批改看板</title>
 <link rel="stylesheet" href="/app.css">
-<style>
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
-  .grid { display: grid; gap: 12px; }
-  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
-  .bar { height: 8px; background: #e8e8ed; border-radius: 4px; overflow: hidden; }
-  .bar > div { height: 100%; background: var(--accent); }
-  details summary { cursor: pointer; }
-  [hidden] { display: none !important; }
-</style>
 </head>
 <body>
-<main>
-  <header style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
-    <a href="/teacher.html" style="color:var(--accent);text-decoration:none">← 回会话</a>
-    <h1 style="font-size:22px;margin:0">检查批改看板</h1>
-    <select id="assignmentSelect" style="padding:8px;border-radius:8px;border:1px solid var(--line)"></select>
-  </header>
-  <p id="err" class="error"></p>
-  <section id="board" class="grid" hidden>
-    <div class="card">
-      <h2 style="margin-top:0;font-size:17px">提交进度</h2>
-      <div class="bar"><div id="progressBar"></div></div>
-      <p class="muted" id="progressText"></p>
-      <div id="pendingList" class="muted"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">检查批改看板</span>
+      <span class="muted">/check 的图形界面 · 与工具同一数据层</span>
+      <span style="flex:1"></span>
+      <select id="assignmentSelect" style="width:300px"></select>
     </div>
-    <div class="card">
-      <h2 style="margin-top:0;font-size:17px">优先核对</h2>
-      <div id="priorityList" class="grid"></div>
+    <div id="gate"></div>
+    <div class="page" id="boardWrap" hidden>
+      <div class="stats" id="statRow" style="margin-bottom:14px"></div>
+
+      <div class="cols-2" style="margin-bottom:14px">
+        <section class="card">
+          <h2 style="font-size:17px">提交进度</h2>
+          <div class="bar" style="margin:10px 0 8px"><div id="progressBar"></div></div>
+          <p class="muted" id="progressText" style="margin:0 0 10px"></p>
+          <div id="pendingList" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </section>
+        <section class="card">
+          <h2 style="font-size:17px">优先核对</h2>
+          <p class="muted" style="margin-top:0">暂无法判断的作答需要教师先看，避免错误结论进入学情。</p>
+          <div id="priorityList" class="grid" style="gap:8px"></div>
+        </section>
+      </div>
+
+      <section style="margin-bottom:14px">
+        <h2 style="font-size:19px;margin:0 0 12px">逐题讲评 <span class="muted" style="font-size:13px;font-weight:400">错因分组 · 点开看代表原答</span></h2>
+        <div id="itemList" class="grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 style="font-size:17px">学情矩阵 <span class="muted" style="font-size:13px;font-weight:400">学生 × 观察目标 · 只认首次正式作答 · 无可计分题显示「空」</span></h2>
+        <div id="matrixWrap" style="overflow-x:auto;margin-top:8px"></div>
+      </section>
     </div>
-    <div>
-      <h2 style="font-size:17px">逐题讲评（错因分组）</h2>
-      <div id="itemList" class="grid"></div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0;font-size:17px">学情矩阵（学生 × 观察目标）</h2>
-      <div id="matrixWrap" style="overflow-x:auto"></div>
-    </div>
-  </section>
-</main>
+  </div>
+</div>
+
+<div class="drawer-veil" id="drawerVeil"></div>
+<aside class="drawer" id="drawer">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+    <div class="avatar" id="drawerAvatar">生</div>
+    <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:18px" id="drawerName">学生详情</div><div class="faint" id="drawerMeta"></div></div>
+    <button class="icon-btn" id="drawerClose">✕</button>
+  </div>
+  <div id="drawerBody" class="grid" style="gap:10px"></div>
+</aside>
+
+<script src="/shell.js"></script>
 <script src="/dashboard.js"></script>
 </body>
 </html>

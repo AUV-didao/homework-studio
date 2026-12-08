@@ -1,49 +1,74 @@
-// 看板（工具一的图形界面）：数据全部来自 /check 同一数据层，
-// 点错因组可展开代表原答，并下钻到该学生的作答详情。
+// 看板（/check 的图形界面，I-14 + I-17 改版）：数据全部来自 /check 同一
+// 数据层；本页可登录、可切班；学生详情用抽屉面板，不再用 alert。
 const $ = (id) => document.getElementById(id);
-const token = localStorage.getItem('hs_teacher_token') || '';
-const classId = localStorage.getItem('hs_current_class') || '';
-
-async function api(path) {
-  const res = await fetch(path, { headers: { authorization: `Bearer ${token}` } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `请求失败 ${res.status}`);
-  return data;
-}
+const VERDICT_TEXT = { correct: '达到要求', wrong: '未达到', partial: '部分达到', unjudgeable: '暂无法判断' };
+let classId = hsClassId();
+let currentAssignment = null;
+let nameByStudent = new Map();
 
 async function boot() {
-  if (!token || !classId) { $('err').textContent = '请先在教师会话页登录并选择班级。'; return; }
-  try {
-    const { assignments } = await api(`/api/teacher/assignments?classId=${classId}`);
-    const sel = $('assignmentSelect');
-    sel.innerHTML = '';
-    for (const a of assignments) {
-      const opt = document.createElement('option');
-      opt.value = a.id; opt.textContent = a.title;
-      sel.appendChild(opt);
-    }
-    sel.onchange = () => load(sel.value);
-    if (assignments.length) await load(assignments[0].id);
-    else $('err').textContent = '该班尚无已发布作业。';
-  } catch (e) { $('err').textContent = e.message; }
+  const shell = await hsInitShell('dashboard', { onClassChange: (id) => { classId = id; loadAssignments(); } });
+  if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
+  $('gate').innerHTML = '';
+  classId = shell.classId || classId;
+  await loadAssignments();
+}
+
+async function loadAssignments() {
+  if (!classId) { $('boardWrap').hidden = false; $('statRow').innerHTML = ''; $('itemList').innerHTML = '<div class="empty"><div class="big">还没有班级</div>先去班级管理创建班级、导入学生。<div class="act"><a class="btn" href="/classes.html">去班级管理</a></div></div>'; return; }
+  const { assignments } = await hsApi(`/api/teacher/assignments?classId=${classId}`);
+  const sel = $('assignmentSelect');
+  sel.innerHTML = assignments.map((a) => `<option value="${a.id}">${hsEsc(a.title)}${a.unit ? ` · ${hsEsc(a.unit)}` : ''}</option>`).join('');
+  sel.onchange = () => load(sel.value);
+  if (!assignments.length) {
+    $('boardWrap').hidden = false;
+    $('statRow').innerHTML = '';
+    $('itemList').innerHTML = '<div class="empty"><div class="big">这个班还没有已发布的作业</div>在会话里用 /build 出题、/assign 发布，第一份作业会出现在这里。<div class="act"><a class="btn" href="/teacher.html">去会话出题</a></div></div>';
+    $('matrixWrap').innerHTML = '';
+    return;
+  }
+  await load(sel.value || assignments[0].id);
+}
+
+function statCard(k, v, d = '') {
+  return `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
 }
 
 async function load(assignmentId) {
-  const data = await api(`/api/teacher/dashboard?classId=${classId}&assignmentId=${assignmentId}`);
-  $('board').hidden = false;
+  const data = await hsApi(`/api/teacher/dashboard?classId=${classId}&assignmentId=${assignmentId}`);
+  currentAssignment = assignmentId;
+  $('boardWrap').hidden = false;
   const { summary, submissions, learning } = data;
+  nameByStudent = new Map(submissions.map((s) => [s.studentId, s.displayName]));
   const pct = summary.recipientCount ? Math.round((summary.submittedCount / summary.recipientCount) * 100) : 0;
+  const pendingTotal = summary.items.reduce((n, i) => n + (i.pending || 0), 0);
+  $('statRow').innerHTML =
+    statCard('应交', `${summary.recipientCount}<small> 人</small>`, '本作业收件人')
+    + statCard('已交', `${summary.submittedCount}<small> 人</small>`, `完成率 ${pct}%`)
+    + statCard('待批改', `${pendingTotal}<small> 份作答</small>`, '已收答、尚无判断')
+    + statCard('优先核对', `${summary.priorityReview.length}<small> 份</small>`, '暂无法判断，需教师先看');
+
   $('progressBar').style.width = `${pct}%`;
-  $('progressText').textContent = `已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}`;
+  $('progressText').textContent = `已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）`;
   const pending = submissions.filter((s) => s.status === 'not_submitted');
-  $('pendingList').textContent = pending.length ? `未交：${pending.map((s) => s.displayName).join('、')}` : '全员已交。';
+  $('pendingList').innerHTML = pending.length
+    ? pending.map((s) => `<span class="chip amber">${hsEsc(s.displayName)} 未交</span>`).join('')
+    : '<span class="chip blue">全员已交</span>';
 
   const pri = $('priorityList');
-  pri.innerHTML = summary.priorityReview.length ? '' : '<span class="muted">无待核对作答。</span>';
-  for (const p of summary.priorityReview) {
-    const div = document.createElement('div');
-    div.textContent = `作答 ${p.answerId.slice(0, 8)}…（暂无法判断）：${p.text}`;
-    pri.appendChild(div);
+  if (!summary.priorityReview.length) pri.innerHTML = '<span class="muted">无待核对作答。</span>';
+  else {
+    pri.innerHTML = '';
+    for (const p of summary.priorityReview) {
+      const row = document.createElement('div');
+      row.className = 'rep-answer';
+      row.innerHTML = `<div class="grow"></div>`;
+      row.querySelector('.grow').textContent = p.text || '（空白作答）';
+      const tag = document.createElement('span');
+      tag.className = 'chip red plain'; tag.textContent = '暂无法判断';
+      row.appendChild(tag);
+      pri.appendChild(row);
+    }
   }
 
   const list = $('itemList');
@@ -51,33 +76,44 @@ async function load(assignmentId) {
   for (const item of summary.items) {
     const card = document.createElement('div');
     card.className = 'card';
-    const head = document.createElement('div');
-    head.innerHTML = `<strong>第 ${item.ordinal} 题</strong> <span class="muted"></span>`;
-    head.querySelector('.muted').textContent =
-      `作答 ${item.answeredCount} · 空白 ${item.blank} · 待判断 ${item.pending} · 暂无法判断 ${item.unjudgeable}`;
-    card.appendChild(head);
-    const prompt = document.createElement('p');
-    prompt.textContent = item.prompt;
-    card.appendChild(prompt);
+    const wrongCount = item.groups.reduce((n, g) => n + g.count, 0);
+    card.innerHTML = `
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+        <strong style="font-size:16px">第 ${item.ordinal} 题</strong>
+        <span class="chip blue plain">作答 ${item.answeredCount}</span>
+        ${item.blank ? `<span class="chip plain">空白 ${item.blank}</span>` : ''}
+        ${item.pending ? `<span class="chip amber plain">待判断 ${item.pending}</span>` : ''}
+        ${item.unjudgeable ? `<span class="chip red plain">暂无法判断 ${item.unjudgeable}</span>` : ''}
+        <span style="flex:1"></span><span class="faint">错因分组 ${item.groups.length} 组</span>
+      </div>
+      <p style="margin:8px 0 2px">${hsEsc(item.prompt)}</p>`;
     for (const g of item.groups) {
       const det = document.createElement('details');
+      det.className = 'cause';
       const sum = document.createElement('summary');
       sum.textContent = `${g.cause || '相同原答'} —— ${g.count} 人`;
       det.appendChild(sum);
       for (const rep of g.representatives) {
-        const p = document.createElement('p');
-        p.textContent = rep.text;
+        const row = document.createElement('div');
+        row.className = 'rep-answer';
+        const grow = document.createElement('div');
+        grow.className = 'grow';
+        grow.innerHTML = `<div class="faint">${hsEsc(nameByStudent.get(rep.studentId) || '')}</div><div></div>`;
+        grow.querySelector('div:last-child').textContent = rep.text;
         const btn = document.createElement('button');
-        btn.className = 'secondary';
+        btn.className = 'secondary small';
         btn.textContent = '看该生详情';
-        btn.onclick = async () => {
-          const detail = await api(`/api/teacher/student-detail?classId=${classId}&studentId=${rep.studentId}&assignmentId=${summary.assignmentId}`);
-          const round = detail.items.find((i) => i.itemId === item.itemId)?.rounds.at(-1);
-          alert(`原答：${round?.text ?? ''}\n判断：${round?.judgment?.verdict ?? '待判断'}${round?.judgment?.cause ? `（${round.judgment.cause}）` : ''}`);
-        };
-        det.append(p, btn);
+        btn.onclick = () => openStudent(rep.studentId);
+        row.append(grow, btn);
+        det.appendChild(row);
       }
       card.appendChild(det);
+    }
+    if (!item.groups.length) {
+      const p = document.createElement('p');
+      p.className = 'muted'; p.style.margin = '6px 0 0';
+      p.textContent = '暂无错因分组（无作答或全部达到要求）。';
+      card.appendChild(p);
     }
     list.appendChild(card);
   }
@@ -85,22 +121,83 @@ async function load(assignmentId) {
   // 学情矩阵
   const goalIds = new Map();
   for (const s of learning.students) for (const g of s.goals) goalIds.set(g.goalId, g.goalName);
+  const wrap = $('matrixWrap');
+  if (!learning.students.length || !goalIds.size) {
+    wrap.innerHTML = '<span class="muted">尚无学情数据（需要学生提交首次正式作答）。</span>';
+    return;
+  }
   const table = document.createElement('table');
-  const thead = document.createElement('tr');
-  thead.innerHTML = '<th>学生</th>' + [...goalIds.values()].map((n) => `<th>${n}</th>`).join('');
-  table.appendChild(thead);
-  const names = new Map(submissions.map((s) => [s.studentId, s.displayName]));
+  table.className = 'tbl';
+  const head = document.createElement('tr');
+  head.innerHTML = '<th>学生</th>' + [...goalIds.values()].map((n) => `<th>${hsEsc(n)}</th>`).join('');
+  const thead = document.createElement('thead'); thead.appendChild(head); table.appendChild(thead);
+  const tbody = document.createElement('tbody');
   for (const s of learning.students) {
     const tr = document.createElement('tr');
-    const cells = [names.get(s.studentId) || s.studentId.slice(0, 8)];
+    const nameTd = document.createElement('td');
+    nameTd.innerHTML = `<strong></strong>`;
+    nameTd.querySelector('strong').textContent = nameByStudent.get(s.studentId) || s.studentId.slice(0, 8);
+    tr.appendChild(nameTd);
     for (const gid of goalIds.keys()) {
       const g = s.goals.find((x) => x.goalId === gid);
-      cells.push(g ? (g.score === null ? `空（${g.state}）` : `${g.score}（${g.state}）`) : '—');
+      const td = document.createElement('td');
+      if (!g) td.innerHTML = '<span class="matrix-cell none">—</span>';
+      else if (g.score === null) td.innerHTML = `<span class="matrix-cell none">空 · ${hsEsc(g.state)}</span>`;
+      else {
+        const cls = g.score >= 80 ? 'hi' : g.score >= 50 ? 'mid' : 'lo';
+        td.innerHTML = `<span class="matrix-cell ${cls}">${g.score} · ${hsEsc(g.state)}</span>`;
+      }
+      tr.appendChild(td);
     }
-    tr.innerHTML = cells.map((c) => `<td>${c}</td>`).join('');
-    table.appendChild(tr);
+    tbody.appendChild(tr);
   }
-  $('matrixWrap').replaceChildren(table);
+  table.appendChild(tbody);
+  wrap.replaceChildren(table);
 }
+
+async function openStudent(studentId) {
+  const name = nameByStudent.get(studentId) || '学生';
+  $('drawerName').textContent = name;
+  $('drawerAvatar').textContent = name.slice(0, 1);
+  $('drawerMeta').textContent = '本作业作答与判断（含教师更正链）';
+  $('drawerBody').innerHTML = '<span class="muted">加载中…</span>';
+  document.body.classList.add('drawer-open');
+  try {
+    const detail = await hsApi(`/api/teacher/student-detail?classId=${classId}&studentId=${studentId}&assignmentId=${currentAssignment}`);
+    const body = $('drawerBody');
+    body.innerHTML = '';
+    const v = document.createElement('div');
+    v.innerHTML = `<span class="chip violet plain">TA 的卷面变体：${hsEsc(detail.variantKey)}</span>`;
+    body.appendChild(v);
+    for (const item of detail.items) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.padding = '14px 16px';
+      const last = item.rounds.at(-1);
+      let html = `<div style="font-weight:600">第 ${item.ordinal} 题</div><div class="muted" style="margin:2px 0 8px">${hsEsc(item.prompt)}</div>`;
+      if (!last) html += '<span class="muted">未作答</span>';
+      else {
+        html += `<div style="background:#fafafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap"></div>`;
+        card.innerHTML = html;
+        card.querySelector('div[style*="background"]').textContent = last.text || '（空白）';
+        const meta = document.createElement('div');
+        meta.style.marginTop = '8px';
+        if (last.judgment) {
+          meta.innerHTML = `<span class="verdict-${last.judgment.verdict}">${hsEsc(VERDICT_TEXT[last.judgment.verdict] ?? last.judgment.verdict)}</span>`
+            + (last.judgment.cause ? `<span class="muted"> —— ${hsEsc(last.judgment.cause)}</span>` : '')
+            + (last.judgment.source === 'teacher' ? ' <span class="chip plain">教师改判</span>' : '')
+            + (last.corrections?.length ? `<div class="faint" style="margin-top:4px">更正链：${last.corrections.map((c) => `${hsEsc(VERDICT_TEXT[c.verdict] ?? c.verdict)}（${hsEsc(c.reason || '无说明')}）`).join(' → ')}</div>` : '');
+        } else meta.innerHTML = '<span class="muted">待批改</span>';
+        card.appendChild(meta);
+        body.appendChild(card);
+        continue;
+      }
+      card.innerHTML = html;
+      body.appendChild(card);
+    }
+  } catch (e) { $('drawerBody').innerHTML = `<span class="error">${hsEsc(e.message)}</span>`; }
+}
+$('drawerClose').onclick = () => document.body.classList.remove('drawer-open');
+$('drawerVeil').onclick = () => document.body.classList.remove('drawer-open');
 
 boot();
