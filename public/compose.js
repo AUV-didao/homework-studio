@@ -150,6 +150,9 @@ function renderCompose() {
         <div class="card" id="detailCard" style="display:none">
           <h3 style="margin-top:0;font-size:16px" id="detailTitle"></h3>
           <div id="detailItems"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">
+            <label>截止时间 <input type="datetime-local" id="dueIn" style="width:200px"></label>
+          </div>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button id="publishBtn">发布</button>
             <button class="secondary" id="backBtn">返回</button>
@@ -204,7 +207,11 @@ function renderCompose() {
     $('publishBtn').onclick = async () => {
       if (!editingDraft) return;
       try {
-        await hsApi(`/api/teacher/drafts/${editingDraft.id}/publish`, { method: 'POST', body: '{}' });
+        const dueVal = $('dueIn').value;
+        const dueAt = dueVal ? new Date(dueVal).toISOString() : undefined;
+        await hsApi(`/api/teacher/drafts/${editingDraft.id}/publish`, {
+          method: 'POST', body: JSON.stringify(dueAt ? { dueAt } : {}),
+        });
         hsToast('已发布，可在作业页查看');
         $('backBtn').click();
         loadDrafts();

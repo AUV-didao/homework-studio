@@ -114,6 +114,7 @@ export const TOOL_DEFINITIONS = [
         params: {
           draftId: S('草稿 id'),
           recipients: A('收件人（可选）：[{studentId, variantKey}]；缺省全班按草稿变体'),
+          dueAt: S('截止时间（可选）：ISO 时间，之后不再接受首次提交'),
         },
         required: ['draftId'],
       },

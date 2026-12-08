@@ -49,7 +49,9 @@ async function load(assignmentId) {
     + statCard('优先核对', `${summary.priorityReview.length}<small> 份</small>`, '暂无法判断，需教师先看');
 
   $('progressBar').style.width = `${pct}%`;
-  $('progressText').textContent = `已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）`;
+  $('progressText').textContent = `已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）`
+    + (summary.dueAt ? ` · 截止 ${summary.dueAt.slice(0, 16).replace('T', ' ')}` : '')
+    + (summary.expired ? ' · 已过期' : '');
   const pending = submissions.filter((s) => s.status === 'not_submitted');
   $('pendingList').innerHTML = pending.length
     ? pending.map((s) => `<span class="chip amber">${hsEsc(s.displayName)} 未交</span>`).join('')

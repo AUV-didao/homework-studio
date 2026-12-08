@@ -79,9 +79,11 @@ function renderList(assignments) {
   for (const a of assignments) {
     const card = document.createElement('div');
     card.className = 'card item-row';
-    const status = a.submitted
-      ? (a.revision_open ? '<span class="chip blue">已提交 · 订正开放中</span>' : '<span class="chip blue">已提交</span>')
-      : '<span class="chip amber">待完成</span>';
+    const status = a.expired && !a.submitted
+      ? '<span class="chip red">已过期</span>'
+      : a.submitted
+        ? (a.revision_open ? '<span class="chip blue">已提交 · 订正开放中</span>' : '<span class="chip blue">已提交</span>')
+        : '<span class="chip amber">待完成</span>';
     card.innerHTML = `<div><strong></strong><div class="muted">${esc(a.unit || '')}</div></div>
       <span style="display:flex;gap:8px;align-items:center">${status}</span>`;
     card.querySelector('strong').textContent = a.title;
@@ -154,7 +156,8 @@ async function openDetail(id) {
   const head = document.createElement('div');
   head.className = 'card';
   head.innerHTML = `<h2 style="margin:0 0 4px;font-size:18px"></h2>
-    <div class="muted">变体：${esc(data.variantKey)}${data.support?.hints ? ' · 本卷附提示支持' : ''}</div>`;
+    <div class="muted">变体：${esc(data.variantKey)}${data.support?.hints ? ' · 本卷附提示支持' : ''}${data.assignment.dueAt ? ` · 截止 ${esc(data.assignment.dueAt.slice(0, 16).replace('T', ' '))}` : ''}</div>
+    ${data.assignment.expired ? '<div style="margin-top:8px"><span class="chip red">已过截止时间，不再接受首次提交</span></div>' : ''}`;
   head.querySelector('h2').textContent = data.assignment.title;
   body.appendChild(head);
 
@@ -207,10 +210,10 @@ async function openDetail(id) {
   hintLabel.innerHTML = '<input type="checkbox" id="hintSeen" style="width:auto"> 我看过提示（订正将不算独立作答）';
   const submitBtn = document.createElement('button');
   submitBtn.textContent = '提交';
-  const canSubmit = !isRevision || data.assignment.revisionOpen;
+  const canSubmit = (!isRevision || data.assignment.revisionOpen) && !(data.assignment.expired && !isRevision);
   if (!canSubmit) {
     submitBtn.disabled = true;
-    submitBtn.textContent = '订正尚未开放';
+    submitBtn.textContent = data.assignment.expired && !isRevision ? '已过截止时间' : '订正尚未开放';
   }
   const receiptBox = document.createElement('div');
   receiptBox.style.marginTop = '12px';

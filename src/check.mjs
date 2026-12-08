@@ -2,6 +2,7 @@
 // correct / learning。讲评口径 = 每人最近一次提交；学情口径 = 首次正式
 // 作答（见 learning.mjs），两种粒度不混用。
 import { ToolError } from './tools/dispatch.mjs';
+import { assignmentExpired } from './assign.mjs';
 import { getEffectiveJudgment, applyTeacherCorrection } from './grading.mjs';
 import { learningForStudent } from './learning.mjs';
 import { isClassTeacher } from './accounts.mjs';
@@ -92,7 +93,8 @@ function reviewSummary(ctx, { assignmentId } = {}) {
   }
 
   return {
-    assignmentId: a.id, title: a.title,
+    assignmentId: a.id, title: a.title, status: a.status,
+    dueAt: a.due_at ?? null, expired: assignmentExpired(a),
     recipientCount: recipients.length, submittedCount: latest.size,
     items: itemSummaries, priorityReview: priority,
   };

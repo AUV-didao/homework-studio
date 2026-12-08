@@ -2,6 +2,7 @@
 // 不挡收答。空白题照常记录，但不进批改管线。
 import { randomUUID } from 'node:crypto';
 import { ToolError } from './tools/dispatch.mjs';
+import { assignmentExpired } from './assign.mjs';
 
 const now = () => new Date().toISOString();
 
@@ -23,6 +24,10 @@ export function submitAnswers(db, studentId, assignmentId, answersByItemId, { ki
   if (!assignment) throw new ToolError('not_found', '作业不存在');
   if (kind === 'initial' && assignment.status !== 'published') {
     throw new ToolError('invalid_state', '作业已截止');
+  }
+  // 截止时间（I-29）：到期后不再接受首次提交；订正只看 revision_open，不在此拦。
+  if (kind === 'initial' && assignmentExpired(assignment)) {
+    throw new ToolError('invalid_state', '作业已过截止时间，不再接受首次提交');
   }
   if (kind === 'revision' && !assignment.revision_open) {
     throw new ToolError('invalid_state', '教师尚未开放订正');
