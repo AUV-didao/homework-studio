@@ -3,84 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>homework-studio · 教师端</title>
+<title>homework-studio · 教师会话</title>
 <link rel="stylesheet" href="/app.css">
-<style>
-  body { display: flex; min-height: 100vh; }
-  aside {
-    width: 280px; flex: 0 0 280px; background: #ececf0; border-right: 1px solid var(--line);
-    padding: 12px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
-    transition: margin-left .2s ease;
-  }
-  body.sidebar-collapsed aside { margin-left: -292px; }
-  aside .block h3 { font-size: 12px; color: var(--sub); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
-  aside .block.bottom { margin-top: auto; }
-  aside button.nav { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); padding: 8px 10px; border-radius: 8px; }
-  aside button.nav:hover { background: #e0e0e6; }
-  aside button.primary-nav { background: var(--accent); color: #fff; text-align: center; font-weight: 600; }
-  main { flex: 1; display: flex; flex-direction: column; max-width: 860px; margin: 0 auto; width: 100%; padding: 16px; }
-  #messages { flex: 1; overflow-y: auto; display: grid; gap: 10px; align-content: start; }
-  .msg { padding: 10px 14px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
-  .msg.user { background: var(--accent); color: #fff; justify-self: end; }
-  .msg.tool { background: #fff; border: 1px solid var(--line); justify-self: start; font-size: 13px; }
-  .composer { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
-  .composer textarea { margin: 0; }
-  [hidden] { display: none !important; }
-</style>
 </head>
 <body>
-<aside id="sidebar">
-  <div class="block">
-    <h3>会话</h3>
-    <button class="nav" id="newConvBtn">＋ 新会话</button>
-    <div id="convList"></div>
-  </div>
-  <div class="block">
-    <h3>看板</h3>
-    <button class="nav primary-nav" id="dashboardBtn">检查批改看板（/check）</button>
-  </div>
-  <div class="block">
-    <h3>上下文</h3>
-    <label>当前班级（召回范围）<select id="classSelect" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line)"></select></label>
-    <div id="recentAssignments" class="muted" style="margin-top:8px"></div>
-  </div>
-  <div class="block bottom">
-    <h3>管理</h3>
-    <button class="nav" id="accountBtn">账号</button>
-    <button class="nav" id="criteriaBtn">判据管理</button>
-    <button class="nav" id="classBtn">班级管理</button>
-    <div id="managePanel" class="muted" style="margin-top:8px"></div>
-  </div>
-</aside>
-<main>
-  <header style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-    <button class="secondary" id="toggleSidebar" title="收起/展开左栏">☰</button>
-    <strong>教师会话</strong>
-    <span class="muted">斜杠命令：/check、/build、/assign（输入 / 有补全）</span>
-    <span style="flex:1"></span>
-    <span id="who" class="muted"></span>
-  </header>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
 
-  <section id="loginView" class="card">
-    <h2 style="margin-top:0;font-size:18px">教师登录</h2>
-    <label>用户名<input id="username" autocomplete="username"></label>
-    <label>密码<input id="password" type="password" autocomplete="current-password"></label>
-    <p id="loginError" class="error"></p>
-    <button id="loginBtn">登录</button>
-  </section>
-
-  <section id="chatView" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div id="messages"></div>
-    <div class="composer">
-      <textarea id="input" rows="2" placeholder="输入消息，或 /check、/build、/assign …" list="cmdList"></textarea>
-      <datalist id="cmdList"></datalist>
-      <label class="secondary" style="border-radius:980px;padding:8px 14px;cursor:pointer;background:#e8e8ed">
-        附件<input id="attach" type="file" hidden>
-      </label>
-      <button id="sendBtn">发送</button>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">教师会话</span>
+      <span class="muted">与 Vika 对话布置、检查、再设计作业</span>
+      <span style="flex:1"></span>
+      <span class="chip blue plain">/check 检查批改</span>
+      <span class="chip violet plain">/build 构建分层</span>
+      <span class="chip amber plain">/assign 分发</span>
     </div>
-  </section>
-</main>
+
+    <section id="loginView">
+      <div class="login-wrap" style="min-height:70vh">
+        <div class="login-card">
+          <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1><div class="muted">分层作业设计工作台</div></div>
+          <div class="card">
+            <div class="field"><label>用户名<input id="username" autocomplete="username"></label></div>
+            <div class="field"><label>密码<input id="password" type="password" autocomplete="current-password"></label></div>
+            <p id="loginError" class="error"></p>
+            <button id="loginBtn" style="width:100%">登录</button>
+            <p class="faint" style="text-align:center;margin:14px 0 0">学生请从<a href="/student.html">学生端</a>登录</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chatView" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="chat-wrap">
+        <div id="messages">
+          <div class="welcome" id="welcome">
+            <div class="logo">分</div>
+            <h2>从一次作业开始</h2>
+            <p>把原卷、作答或想法发给我，或用斜杠命令直接调用工具：<br>检查批改、构建分层作业、分发——都在这条会话里完成。</p>
+          </div>
+        </div>
+        <div class="quick-chips" id="quickChips">
+          <button data-fill="/check ">📊 /check 看讲评与学情</button>
+          <button data-fill="/build ">🧩 /build 按判据出一份分层作业</button>
+          <button data-fill="/assign ">📮 /assign 发布草稿</button>
+          <button data-fill="这个班最近一次作业，哪些题错得最集中？">💬 问问 Vika</button>
+        </div>
+        <div class="composer">
+          <button class="attach-btn" id="attachBtn" title="添加附件">＋</button>
+          <input id="attach" type="file" hidden>
+          <textarea id="input" rows="2" placeholder="输入消息，或 /check、/build、/assign …（输入 / 有补全）" list="cmdList"></textarea>
+          <datalist id="cmdList"></datalist>
+          <button id="sendBtn">发送</button>
+        </div>
+        <div class="faint" style="text-align:center;margin-top:8px">斜杠命令确定性调用工具；自然语言由 Vika 理解执行。附件会随会话交给 Vika 与工具。</div>
+        <div class="faint" id="sendStatus" style="text-align:center;margin-top:4px" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="/shell.js"></script>
 <script src="/teacher.js"></script>
 </body>
 </html>
