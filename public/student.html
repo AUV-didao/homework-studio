@@ -7,9 +7,13 @@
 <link rel="stylesheet" href="/app.css">
 <style>
   main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-  header.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; }
   .stack { display: grid; gap: 12px; }
   .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .fb-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .fb-row:first-of-type { border-top: 0; }
+  .fb-row .grow { flex: 1; min-width: 0; }
+  .orig { background: #fafafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-top: 6px; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -17,7 +21,7 @@
 <main>
   <header class="top">
     <h1 style="font-size:22px;margin:0">我的作业</h1>
-    <span id="who" class="muted"></span>
+    <span style="display:flex;gap:8px;align-items:center"><span id="who" class="muted"></span><button class="ghost small" id="logoutBtn" hidden>退出</button></span>
   </header>
 
   <section id="loginView" class="card">
