@@ -196,23 +196,26 @@ async function openStudent(studentId) {
           sel.innerHTML = '<option value="correct">正确</option><option value="partial">部分正确</option><option value="wrong">错误</option><option value="unjudgeable">暂无法判断</option>';
           sel.value = last.judgment?.verdict || 'correct';
           const inp = document.createElement('input');
-          inp.placeholder = '改判原因';
+          // 未判作答是首次手判（I-27），已判作答才是改判：入口与文案分开
+          const isFirstJudge = !last.judgment;
+          inp.placeholder = isFirstJudge ? '判分说明（非正确结论必填）' : '改判原因';
           inp.style.flex = '1';
           inp.style.minWidth = '120px';
           const btn = document.createElement('button');
           btn.className = 'secondary';
-          btn.textContent = '改判';
+          btn.textContent = isFirstJudge ? '手判' : '改判';
           btn.onclick = async () => {
             btn.disabled = true;
             try {
-              await hsApi('/api/teacher/correct', {
-                method: 'POST',
-                body: JSON.stringify({ answerId: last.answerId, verdict: sel.value, reason: inp.value.trim() }),
-              });
-              hsToast('已改判');
+              const path = isFirstJudge ? '/api/teacher/judge' : '/api/teacher/correct';
+              const body = isFirstJudge
+                ? { answerId: last.answerId, verdict: sel.value, cause: inp.value.trim() }
+                : { answerId: last.answerId, verdict: sel.value, reason: inp.value.trim() };
+              await hsApi(path, { method: 'POST', body: JSON.stringify(body) });
+              hsToast(isFirstJudge ? '已手判' : '已改判');
               await load(currentAssignment);
               openStudent(studentId);
-            } catch (e) { hsToast(`改判失败：${e.message}`); btn.disabled = false; }
+            } catch (e) { hsToast(`${isFirstJudge ? '手判' : '改判'}失败：${e.message}`); btn.disabled = false; }
           };
           row.append(sel, inp, btn);
           card.appendChild(row);
