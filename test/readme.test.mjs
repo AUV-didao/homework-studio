@@ -40,6 +40,6 @@ test('RM4 页面清单与旧入口说明：文件都在，npm start 指向属实
     assert.ok(readme.includes(p), `README 页面清单缺 ${p}`);
     assert.ok(existsSync(new URL(`public/${p}`, root)), `public/${p} 不存在`);
   }
-  assert.equal(pkg.scripts.start, 'node src/main.mjs');
-  assert.ok(readme.includes('npm start') && readme.includes('src/main.mjs'));
+  assert.equal(pkg.scripts.start, 'node src/server.mjs');
+  assert.ok(readme.includes('npm start') && readme.includes('archive/'));
 });

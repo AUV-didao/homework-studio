@@ -30,3 +30,27 @@ test('R2 package.json 的 start 入口真实存在', () => {
   assert.ok(m, 'start 脚本应为 node <file>');
   assert.ok(existsSync(join(root, m[1])), `入口文件不存在: ${m[1]}`);
 });
+
+test('R3 I-15 归档：主线无第二入口，旧代码只在 archive/', () => {
+  for (const f of ['src/main.mjs', 'src/classroom.mjs', 'src/pilot.mjs', 'src/platform-main.mjs',
+    'public/index.html', 'public/classroom.html', 'public/pilot.html', 'data/homework.db']) {
+    assert.ok(!existsSync(join(root, f)), `旧文件仍在主线: ${f}`);
+  }
+  for (const f of ['archive/README.md', 'archive/src/main.mjs', 'archive/public/index.html',
+    'archive/data/homework.db', 'archive/docs/legacy-platform-readme.md']) {
+    assert.ok(existsSync(join(root, f)), `归档缺文件: ${f}`);
+  }
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.start, 'node src/server.mjs');
+});
+
+test('R4 I-15 归档：主线代码不引用 archive/', () => {
+  for (const dir of ['src', 'test', 'public', 'scripts']) {
+    for (const f of walk(join(root, dir))) {
+      if (!/\.(mjs|js|html)$/.test(f)) continue;
+      if (f.endsWith('repo-layout.test.mjs')) continue;
+      const text = readFileSync(f, 'utf8');
+      assert.ok(!/(?:from\s+|import\s*\(|require\s*\(|src=\"|href=\")[^'\")]*archive\//.test(text), `${f} 引用了归档区`);
+    }
+  }
+});
