@@ -1,6 +1,7 @@
 // 出题页＋题库（I-25）：导入幂等、筛选、草稿全链（选题存稿 → 改分类 → 发布 → 学生可见）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openDb } from '../src/db.mjs';
 import * as A from '../src/accounts.mjs';
 import * as C from '../src/criteria.mjs';
@@ -94,4 +95,16 @@ test('C3 出题校验：题量不足被草稿校验拦下（下限来自班级�
     assert.equal(saved.status, 400);
     assert.match(saved.data.error, /低于下限/);
   } finally { fx.server.close(); }
+});
+
+test('C5 出题页前端：挂载走共享壳，引用全部存在（白屏回归网）', () => {
+  const js = readFileSync(new URL('../public/compose.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../public/compose.html', import.meta.url), 'utf8');
+  assert.ok(js.includes('const $ ='), 'compose.js 须自带 $');
+  assert.ok(js.includes("hsInitShell('compose'"), '出题页须走共享壳 hsInitShell');
+  assert.ok(!js.includes('hsMount('), '不存在的 hsMount 不可再出现（曾致整页白屏）');
+  assert.ok(!js.includes('hsCurrentClassId'), '不存在的 hsCurrentClassId 不可再出现');
+  for (const id of ['sidebar', 'gate', 'wrap', 'composeRoot']) {
+    assert.ok(html.includes(`id="${id}"`), `compose.html 缺 ${id}`);
+  }
 });

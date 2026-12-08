@@ -16,7 +16,22 @@
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">出题</span>
+    </div>
+    <div id="gate"></div>
+    <div class="page" id="wrap" hidden>
+      <div class="page-head">
+        <div><h1>出题</h1></div>
+      </div>
+      <div id="composeRoot"></div>
+    </div>
+  </div>
+</div>
 <script src="/shell.js"></script>
 <script src="/compose.js"></script>
 </body>

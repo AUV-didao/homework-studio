@@ -2,6 +2,8 @@
 // 全部经服务端接口复用既有工具动作（save_draft / revise_classification / publish），本页不自创规则。
 const TYPES = ['计算', '解答', '证明', '填空', '选择'];
 const DIFFS = ['基础', '中等', '困难'];
+const $ = (id) => document.getElementById(id);
+let classId = hsClassId();
 let items = [];
 let goals = [];
 let quotas = null;
@@ -70,9 +72,9 @@ async function loadBank() {
 }
 
 async function loadContext() {
-  const classId = hsCurrentClassId();
   if (!classId) return;
   const unit = $('unitIn').value.trim();
+  if (!unit) return; // 未填单元时不调接口：服务端要求 unit 必填，空着调只会报参错
   const data = await hsApi(`/api/teacher/build-context?classId=${encodeURIComponent(classId)}&unit=${encodeURIComponent(unit)}`);
   quotas = data.quotas;
   goals = data.goals ?? [];
@@ -80,7 +82,6 @@ async function loadContext() {
 }
 
 async function loadDrafts() {
-  const classId = hsCurrentClassId();
   if (!classId) { $('draftList').innerHTML = '<p class="muted">先在左栏选择班级。</p>'; return; }
   const { drafts } = await hsApi(`/api/teacher/drafts?classId=${encodeURIComponent(classId)}`);
   $('draftList').innerHTML = drafts.map((d) => `<div class="card" style="margin-bottom:8px">
@@ -126,10 +127,8 @@ async function openDraft(id) {
   });
 }
 
-hsMount({
-  active: 'compose', title: '出题', subtitle: '',
-  render(el) {
-    el.innerHTML = `<div class="cols">
+function renderCompose() {
+  $('composeRoot').innerHTML = `<div class="cols">
       <div>
         <div class="card" id="editorCard">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -174,7 +173,6 @@ hsMount({
     };
     $('unitIn').onchange = loadContext;
     $('saveDraft').onclick = async () => {
-      const classId = hsCurrentClassId();
       if (!classId) { hsToast('先在左栏选择班级'); return; }
       try {
         const out = await hsApi('/api/teacher/drafts', {
@@ -214,5 +212,15 @@ hsMount({
     loadBank();
     loadContext();
     loadDrafts();
-  },
-});
+}
+
+async function boot() {
+  const shell = await hsInitShell('compose', { onClassChange: (id) => { classId = id; loadContext(); loadDrafts(); } });
+  if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
+  $('gate').innerHTML = '';
+  classId = shell.classId || classId;
+  $('wrap').hidden = false;
+  renderCompose();
+}
+
+boot();
