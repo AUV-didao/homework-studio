@@ -1,0 +1,526 @@
+// 全页面前端启动冒烟（I-39）：I-25 出题页曾因调了不存在的壳接口 hsMount
+// 整页白屏，而接口测试全绿——前端启动没有自动化检查。
+// 本文件把全部教师页与学生端在 Node 的 vm 里真实跑起来：取真页面、
+// 跑真脚本、走真服务端接口，断言启动无未捕获错误、关键容器已渲染。
+// 只用 Node 内置模块，不引第三方依赖；DOM 是本文件自带的最小实现，
+// 够跑这 8 个页面的启动路径（innerHTML 挂载、壳渲染、异步 boot）。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { openDb } from '../src/db.mjs';
+import * as A from '../src/accounts.mjs';
+import * as C from '../src/criteria.mjs';
+import { importQuestionBank } from '../src/question-bank.mjs';
+import { createDispatcher } from '../src/tools/dispatch.mjs';
+import { buildHandlers } from '../src/build.mjs';
+import { assignHandlers } from '../src/assign.mjs';
+import { gradingHandlers } from '../src/grading.mjs';
+import { checkHandlers } from '../src/check.mjs';
+import { createAppServer } from '../src/server.mjs';
+
+// vm 里 async boot 抛错不会同步冒出来，而是变成未捕获的 rejection；
+// Node 的测试运行器会把未捕获的 rejection 直接记为测试失败。
+// 所以 runPage 把各页脚本末尾的 boot(); 包起来（见 captureBoot），
+// 把它的 rejection 接进沙箱里的 __smokeErrors，结算时再断言，
+// 既不让运行器先崩，也不让启动错悄悄溜走。
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+
+function decodeEntities(s) {
+  return String(s).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#10;/g, '\n');
+}
+
+function parseAttrs(str) {
+  const attrs = new Map();
+  const re = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+  let m;
+  while ((m = re.exec(str))) attrs.set(m[1], decodeEntities(m[2] ?? m[3] ?? m[4] ?? ''));
+  return attrs;
+}
+
+class Style {
+  constructor() { this._props = new Map(); }
+  setProperty(k, v) { this._props.set(k, String(v)); }
+  getPropertyValue(k) { return this._props.get(k) ?? ''; }
+  removeProperty(k) { this._props.delete(k); }
+  set cssText(v) {
+    this._props.clear();
+    for (const part of String(v).split(';')) {
+      const i = part.indexOf(':');
+      if (i > 0) this._props.set(part.slice(0, i).trim(), part.slice(i + 1).trim());
+    }
+  }
+  get cssText() { return [...this._props].map(([k, v]) => `${k}: ${v}`).join('; '); }
+}
+
+class TextNode {
+  constructor(text) { this.nodeType = 3; this.text = String(text); this.parent = null; }
+  get textContent() { return this.text; }
+  set textContent(v) { this.text = String(v ?? ''); }
+}
+
+function parseFragment(html) {
+  const root = { children: [] };
+  const stack = [root];
+  const cur = () => stack[stack.length - 1];
+  const re = /<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  let m;
+  while ((m = re.exec(html))) {
+    if (m[5] !== undefined) {
+      if (m[5]) { const t = new TextNode(m[5]); t.parent = cur().el ?? null; cur().children.push(t); }
+      continue;
+    }
+    const closing = m[1] === '/';
+    const tag = m[2].toLowerCase();
+    if (closing) {
+      while (stack.length > 1) { const top = stack.pop(); if (top.el && top.el.tagName.toLowerCase() === tag) break; }
+      continue;
+    }
+    const el = new El(tag);
+    for (const [k, v] of parseAttrs(m[3] || '')) el.setAttribute(k, v);
+    el.parent = cur().el ?? null;
+    cur().children.push(el);
+    if (m[4] !== '/' && !VOID_TAGS.has(tag)) stack.push({ el, children: el.children });
+  }
+  return root.children;
+}
+
+function serialize(nodes) {
+  let out = '';
+  for (const n of nodes) {
+    if (n instanceof TextNode) { out += n.text; continue; }
+    const attrs = [...n.attributes].map(([k, v]) => ` ${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
+    if (VOID_TAGS.has(n.tagName.toLowerCase())) out += `<${n.tagName.toLowerCase()}${attrs}>`;
+    else out += `<${n.tagName.toLowerCase()}${attrs}>${serialize(n.children)}</${n.tagName.toLowerCase()}>`;
+  }
+  return out;
+}
+
+function parseCompound(s) {
+  const out = { tag: null, id: null, classes: [], attrs: [], pseudo: null };
+  const m = s.match(/^([a-zA-Z][\w-]*)?/);
+  if (m[1]) out.tag = m[1].toUpperCase();
+  const re = /#([\w-]+)|\.([\w-]+)|\[([^\]]+)\]|:([\w-]+)/g;
+  let t;
+  while ((t = re.exec(s))) {
+    if (t[1]) out.id = t[1];
+    else if (t[2]) out.classes.push(t[2]);
+    else if (t[3]) {
+      const eq = t[3].indexOf('=');
+      out.attrs.push(eq === -1 ? [t[3], null] : [t[3].slice(0, eq), t[3].slice(eq + 1).replace(/^["']|["']$/g, '')]);
+    } else if (t[4]) out.pseudo = t[4];
+  }
+  return out;
+}
+
+function matchesCompound(el, c) {
+  if (!(el instanceof El)) return false;
+  if (c.tag && el.tagName !== c.tag) return false;
+  if (c.id && el.getAttribute('id') !== c.id) return false;
+  for (const cl of c.classes) if (!el._classes.has(cl)) return false;
+  for (const [n, v] of c.attrs) {
+    const av = el.getAttribute(n);
+    if (av === null) return false;
+    if (v !== null && av !== v) return false;
+  }
+  if (c.pseudo === 'last-child' || c.pseudo === 'first-child') {
+    if (!el.parent) return false;
+    const sibs = el.parent.children.filter((x) => x instanceof El);
+    if (c.pseudo === 'last-child' && sibs[sibs.length - 1] !== el) return false;
+    if (c.pseudo === 'first-child' && sibs[0] !== el) return false;
+  }
+  return true;
+}
+
+function walkDescendants(root, fn) {
+  for (const child of root.children || []) {
+    if (child instanceof El) { fn(child); walkDescendants(child, fn); }
+  }
+}
+
+function queryAllIn(root, selector) {
+  const out = [];
+  for (const group of String(selector).split(',')) {
+    const parts = group.trim().split(/\s+/).filter(Boolean).map(parseCompound);
+    if (!parts.length) continue;
+    const candidates = [];
+    walkDescendants(root, (el) => { if (matchesCompound(el, parts[parts.length - 1])) candidates.push(el); });
+    for (const el of candidates) {
+      let cur = el;
+      let ok = true;
+      for (let i = parts.length - 2; i >= 0; i--) {
+        cur = cur.parent;
+        let found = false;
+        while (cur) { if (matchesCompound(cur, parts[i])) { found = true; break; } cur = cur.parent; }
+        if (!found) { ok = false; break; }
+      }
+      if (ok && !out.includes(el)) out.push(el);
+    }
+  }
+  return out;
+}
+
+class El {
+  constructor(tag) {
+    this.tagName = String(tag).toUpperCase();
+    this.children = [];
+    this.parent = null;
+    this.attributes = new Map();
+    this._classes = new Set();
+    this.style = new Style();
+    this._listeners = new Map();
+    this.hidden = false;
+    this.disabled = false;
+    this.value = '';
+    this.checked = false;
+    this.onclick = null;
+    this.onchange = null;
+    this.oninput = null;
+    this._t = undefined;
+  }
+  get classList() {
+    const self = this;
+    return {
+      add: (...cs) => { for (const c of cs) self._classes.add(c); self.attributes.set('class', [...self._classes].join(' ')); },
+      remove: (...cs) => { for (const c of cs) self._classes.delete(c); self.attributes.set('class', [...self._classes].join(' ')); },
+      toggle: (c, force) => {
+        const on = force !== undefined ? force : !self._classes.has(c);
+        if (on) self._classes.add(c); else self._classes.delete(c);
+        self.attributes.set('class', [...self._classes].join(' '));
+        return on;
+      },
+      contains: (c) => self._classes.has(c),
+    };
+  }
+  get dataset() {
+    const self = this;
+    return new Proxy({}, {
+      get: (_, k) => self.getAttribute(`data-${String(k).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`),
+      set: (_, k, v) => { self.setAttribute(`data-${String(k).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, String(v)); return true; },
+    });
+  }
+  get className() { return [...this._classes].join(' '); }
+  set className(v) {
+    this._classes = new Set(String(v || '').split(/\s+/).filter(Boolean));
+    this.attributes.set('class', this.className);
+  }
+  get textContent() {
+    let out = '';
+    for (const n of this.children) out += n instanceof TextNode ? n.text : n.textContent;
+    return out;
+  }
+  set textContent(v) {
+    const t = new TextNode(String(v ?? ''));
+    t.parent = this;
+    this.children = [t];
+  }
+  get innerHTML() { return serialize(this.children); }
+  set innerHTML(v) {
+    const nodes = parseFragment(String(v ?? ''));
+    for (const n of nodes) n.parent = this;
+    this.children = nodes;
+  }
+  setAttribute(k, v) {
+    this.attributes.set(k, String(v));
+    if (k === 'class') this._classes = new Set(String(v).split(/\s+/).filter(Boolean));
+    if (k === 'hidden') this.hidden = true;
+    if (k === 'disabled') this.disabled = true;
+    if (k === 'checked') this.checked = true;
+    if (k === 'value') this.value = String(v);
+  }
+  getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
+  hasAttribute(k) { return this.attributes.has(k); }
+  removeAttribute(k) { this.attributes.delete(k); if (k === 'hidden') this.hidden = false; }
+  appendChild(node) {
+    if (typeof node === 'string') node = new TextNode(node);
+    if (node.parent) node.parent.children = node.parent.children.filter((x) => x !== node);
+    node.parent = this;
+    this.children.push(node);
+    return node;
+  }
+  append(...nodes) { for (const n of nodes) this.appendChild(n); }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((x) => x !== this);
+    this.parent = null;
+  }
+  querySelector(sel) { return queryAllIn(this, sel)[0] || null; }
+  querySelectorAll(sel) { return queryAllIn(this, sel); }
+  addEventListener(type, fn) {
+    if (!this._listeners.has(type)) this._listeners.set(type, []);
+    this._listeners.get(type).push(fn);
+  }
+  removeEventListener(type, fn) {
+    if (!this._listeners.has(type)) return;
+    this._listeners.set(type, this._listeners.get(type).filter((f) => f !== fn));
+  }
+  click() {
+    const e = { target: this, preventDefault() {}, stopPropagation() {} };
+    if (typeof this.onclick === 'function') this.onclick(e);
+    for (const fn of this._listeners.get('click') || []) fn(e);
+  }
+  focus() {}
+  blur() {}
+  scrollIntoView() {}
+  getBoundingClientRect() { return { width: 320, height: 40, top: 0, left: 0, right: 320, bottom: 40, x: 0, y: 0 }; }
+}
+
+class Doc {
+  constructor() {
+    this.documentElement = new El('html');
+    this.head = new El('head');
+    this.body = new El('body');
+    this.documentElement.appendChild(this.head);
+    this.documentElement.appendChild(this.body);
+    this._listeners = new Map();
+  }
+  createElement(tag) { return new El(tag); }
+  getElementById(id) { return this.querySelector(`#${id}`); }
+  querySelector(sel) { return queryAllIn(this.documentElement, sel)[0] || null; }
+  querySelectorAll(sel) { return queryAllIn(this.documentElement, sel); }
+  addEventListener(type, fn) {
+    if (!this._listeners.has(type)) this._listeners.set(type, []);
+    this._listeners.get(type).push(fn);
+  }
+  removeEventListener(type, fn) {
+    if (!this._listeners.has(type)) return;
+    this._listeners.set(type, this._listeners.get(type).filter((f) => f !== fn));
+  }
+}
+
+function makeStorage(initial = {}) {
+  const m = new Map(Object.entries(initial));
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(k, String(v)); },
+    removeItem: (k) => { m.delete(k); },
+    clear: () => { m.clear(); },
+  };
+}
+
+async function fixture() {
+  const db = openDb(':memory:');
+  importQuestionBank(db);
+  const t = A.createUser(db, { role: 'teacher', username: 't1', displayName: '师一', password: 'pw1' });
+  const cls = A.createClass(db, t.id, '一班');
+  A.importStudents(db, t.id, cls.id, [{ username: 's1', displayName: '学生甲', password: 'pw' }]);
+  C.saveCriteria(db, { scopeKey: '一元一次方程', content: { rules: ['列式完整'] }, createdBy: t.id });
+  const standard = C.createStandard(db, { title: '一元一次方程' });
+  C.createGoal(db, { unit: '一元一次方程', name: '列式求解', kind: 'unit_target', standardId: standard.id });
+  const d = createDispatcher({ db, handlers: [buildHandlers(), assignHandlers(), gradingHandlers(), checkHandlers()] });
+  const items = Array.from({ length: 8 }, (_, i) => ({ prompt: `题 ${i + 1}`, itemType: '解答', difficulty: '基础' }));
+  const draft = d.dispatch(t, 'homework_build', 'save_draft', { title: '练习', unit: '一元一次方程', items }, { classId: cls.id });
+  d.dispatch(t, 'homework_assign', 'publish', { draftId: draft.draftId }, { classId: cls.id });
+  const server = createAppServer({ db });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const login = async (u, p) => (await (await fetch(`${base}/api/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: u, password: p }),
+  })).json()).token;
+  return { db, server, base, cls, tokT: await login('t1', 'pw1'), tokS: await login('s1', 'pw') };
+}
+
+async function fetchText(base, path, kind) {
+  const res = await fetch(base + path);
+  assert.equal(res.status, 200, `${path} 应 200，实 ${res.status}`);
+  if (kind === 'js') assert.match(res.headers.get('content-type') || '', /javascript/, `${path} 应为 JS`);
+  return res.text();
+}
+
+// 各页脚本都以顶格的 boot(); 收尾；把它包起来接住 rejection，
+// 否则 async boot 的抛错会变成未捕获 rejection，测试运行器直接判失败，
+// 冒烟网连自己的报错都贴不出来。只包最后一次出现的那行。
+function captureBoot(code) {
+  const needle = '\nboot();';
+  const idx = code.lastIndexOf(needle);
+  if (idx === -1) return code;
+  return code.slice(0, idx)
+    + '\n__smokeBoot = boot();\nif (__smokeBoot && typeof __smokeBoot.catch === "function") __smokeBoot.catch((e) => __smokeErrors.push(e));'
+    + code.slice(idx + needle.length);
+}
+
+// 在 vm 里真实跑一页：取真 HTML、按 <script src> 顺序跑真脚本、
+// fetch 走真服务端。ready 为启动完成的标志；超时或启动期出现
+// 未捕获错误都算冒烟失败，并把当时的页面文本贴进报错里。
+async function runPage(fx, spec) {
+  const { page, scripts, tokenKind = 'teacher', search = '', ready, mutate } = spec;
+  const html = await fetchText(fx.base, `/${page}.html`);
+  const sources = [];
+  for (const src of scripts) {
+    let code = await fetchText(fx.base, src, 'js');
+    if (mutate) code = mutate(src, code);
+    sources.push(captureBoot(code));
+  }
+  const doc = new Doc();
+  const bodyHtml = html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? '';
+  doc.body.innerHTML = bodyHtml;
+  const initial = tokenKind === 'teacher'
+    ? { hs_teacher_token: fx.tokT, hs_current_class: fx.cls.id }
+    : tokenKind === 'student'
+      ? { hs_student_token: fx.tokS, hs_student_name: '学生甲' }
+      : {};
+  const sandbox = {
+    console,
+    document: doc,
+    localStorage: makeStorage(initial),
+    location: { href: `${fx.base}/${page}.html${search}`, search, reload() {} },
+    setTimeout, clearTimeout,
+    URL, URLSearchParams,
+    __smokeErrors: [],
+    btoa: (s) => Buffer.from(String(s), 'binary').toString('base64'),
+    fetch: (url, opts) => fetch(typeof url === 'string' && url.startsWith('/') ? fx.base + url : url, opts),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  Object.defineProperty(sandbox, 'innerWidth', { value: 1280 });
+  vm.runInContext('var __smokeBoot = null;', ctx);
+  const syncErrors = [];
+  for (const code of sources) {
+    try { vm.runInContext(code, ctx, { filename: `${page}.js` }); }
+    catch (e) { syncErrors.push(e); }
+  }
+  const $ = (id) => doc.getElementById(id);
+  const deadline = Date.now() + 3000;
+  let ok = false;
+  while (Date.now() < deadline) {
+    try { if (ready({ doc, $ })) { ok = true; break; } } catch { /* 未就绪就继续等 */ }
+    if (syncErrors.length || sandbox.__smokeErrors.length) break; // 启动已炸，不必等满 3s
+    await sleep(25);
+  }
+  await sleep(200);
+  const newErrors = [...syncErrors, ...sandbox.__smokeErrors];
+  const snapshot = `gate=${($('gate')?.textContent || '').slice(0, 80)} body=${doc.body.textContent.replace(/\s+/g, ' ').slice(0, 160)}`;
+  assert.ok(ok, `${page} 启动 3s 内未就绪（${snapshot}；启动错误：${newErrors.map((e) => e.message).join(' | ') || '无'}）`);
+  assert.equal(newErrors.length, 0, `${page} 启动期有未捕获错误：${newErrors.map((e) => e.message).join(' | ')}（${snapshot}）`);
+  return { doc, $ };
+}
+
+const TEACHER_SCRIPTS = (page) => ['/shell.js', `/${page}.js`];
+
+test('S1 教师会话页启动：左栏＋命令补全＋会话视图就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { doc, $ } = await runPage(fx, {
+      page: 'teacher', scripts: TEACHER_SCRIPTS('teacher'),
+      ready: ({ doc, $ }) => !$('chatView').hidden && $('cmdList').innerHTML.includes('/check')
+        && $('sidebar').textContent.includes('出题') && $('hsUserName').textContent === '师一',
+    });
+    assert.equal($('gate').textContent.trim(), '');
+    assert.ok(doc.querySelectorAll('#quickChips button').length >= 3);
+  } finally { fx.server.close(); }
+});
+
+test('S2 出题页启动：共享壳＋题库 33 道＋草稿区就绪（C5 白屏的真启动版）', async () => {
+  const fx = await fixture();
+  try {
+    const { doc, $ } = await runPage(fx, {
+      page: 'compose', scripts: TEACHER_SCRIPTS('compose'),
+      ready: ({ doc, $ }) => $('composeRoot').textContent.includes('题库')
+        && doc.querySelectorAll('.bank-item').length >= 10
+        && $('countLine').textContent.includes('已选 0 题'),
+    });
+    assert.ok($('addBlank'), '出题页应有手编入口');
+    assert.ok($('draftList'), '出题页应有草稿区');
+  } finally { fx.server.close(); }
+});
+
+test('S3 看板启动：统计卡＋进度＋逐题列表就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'dashboard', scripts: TEACHER_SCRIPTS('dashboard'),
+      ready: ({ $ }) => !$('boardWrap').hidden && $('statRow').textContent.includes('应交')
+        && $('progressText').textContent.includes('已交'),
+    });
+    assert.ok($('itemList').textContent.includes('第 1 题'));
+  } finally { fx.server.close(); }
+});
+
+test('S4 作业页启动：已发布作业列表就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { doc, $ } = await runPage(fx, {
+      page: 'assignments', scripts: TEACHER_SCRIPTS('assignments'),
+      ready: ({ doc }) => doc.querySelectorAll('#list .row-item').length >= 1,
+    });
+    assert.ok($('list').textContent.includes('练习'));
+  } finally { fx.server.close(); }
+});
+
+test('S5 班级页启动：新建卡＋班级行＋学生详情就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'classes', scripts: TEACHER_SCRIPTS('classes'),
+      ready: ({ $ }) => $('classList').textContent.includes('新建班级')
+        && $('detail').textContent.includes('学生甲'),
+    });
+    assert.ok($('detail').textContent.includes('一班'));
+  } finally { fx.server.close(); }
+});
+
+test('S6 判据页启动：带单元参数时当前版本＋时间线就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'criteria', scripts: TEACHER_SCRIPTS('criteria'), search: '?unit=一元一次方程',
+      ready: ({ $ }) => $('body').textContent.includes('当前 v1'),
+    });
+    assert.ok($('body').textContent.includes('列式完整'));
+  } finally { fx.server.close(); }
+});
+
+test('S7 账号页启动：身份卡＋改密入口就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'account', scripts: TEACHER_SCRIPTS('account'),
+      ready: ({ $ }) => $('infoCard').textContent.includes('师一') && $('infoCard').textContent.includes('@t1'),
+    });
+    assert.ok($('changeBtn'), '账号页应有改密按钮');
+  } finally { fx.server.close(); }
+});
+
+test('S8 学生端启动：登录态下作业列表就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'student', scripts: ['/student.js'], tokenKind: 'student',
+      ready: ({ $ }) => !$('listView').hidden && $('listView').textContent.includes('练习')
+        && $('who').textContent.includes('学生甲'),
+    });
+    assert.equal($('loginView').hidden, true);
+  } finally { fx.server.close(); }
+});
+
+test('S9 未登录教师页启动：登录卡渲染，不是一片空白', async () => {
+  const fx = await fixture();
+  try {
+    const { $ } = await runPage(fx, {
+      page: 'teacher', scripts: TEACHER_SCRIPTS('teacher'), tokenKind: 'none',
+      ready: ({ $ }) => $('gate').textContent.includes('教师登录') && !!$('hsLoginBtn'),
+    });
+    assert.ok($('sidebar').textContent.includes('出题'), '未登录时左栏仍应渲染');
+  } finally { fx.server.close(); }
+});
+
+test('S10 冒烟网自证：把出题页的 hsInitShell 换成不存在的 hsMount，同一流程必须报红', async () => {
+  const fx = await fixture();
+  try {
+    let threw = null;
+    try {
+      await runPage(fx, {
+        page: 'compose', scripts: TEACHER_SCRIPTS('compose'),
+        mutate: (src, code) => (src === '/compose.js' ? code.replace("hsInitShell('compose'", "hsMount('compose'") : code),
+        ready: ({ $ }) => $('composeRoot').textContent.includes('题库'),
+      });
+    } catch (e) { threw = e; }
+    assert.ok(threw, '换成不存在的接口后冒烟必须失败，否则这张网是摆设');
+    assert.match(threw.message, /hsMount|未就绪|未捕获错误/, '失败原因应指向不存在的接口或未就绪');
+  } finally { fx.server.close(); }
+});
