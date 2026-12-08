@@ -59,6 +59,8 @@ async function loadBank() {
         <span class="chip plain">${hsEsc(q.difficulty)}</span>
         ${q.examMethod ? `<span class="chip plain">${hsEsc(q.examMethod)}</span>` : ''}
         <button class="secondary" data-add="${q.id}">添加</button>
+        <button class="secondary" data-edit="${q.id}">编辑</button>
+        <button class="secondary" data-delbank="${q.id}">删除</button>
       </div>
     </div>`).join('') || '<p class="muted">题库无匹配题目。</p>';
   $('bankList').querySelectorAll('[data-add]').forEach((b) => {
@@ -71,6 +73,50 @@ async function loadBank() {
       renderItems();
     };
   });
+  // 题库管理（I-31）：编辑回填下方表单；删除两步确认（与草稿删除同式）
+  $('bankList').querySelectorAll('[data-edit]').forEach((b) => {
+    b.onclick = () => fillBankForm(questions.find((x) => x.id === b.dataset.edit));
+  });
+  $('bankList').querySelectorAll('[data-delbank]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.dataset.armed !== '1') {
+        b.dataset.armed = '1';
+        b.textContent = '确认删除？';
+        return;
+      }
+      try {
+        await hsApi(`/api/teacher/question-bank/${b.dataset.delbank}`, { method: 'DELETE' });
+        hsToast('题目已删除');
+        if (bankEditing === b.dataset.delbank) clearBankForm();
+        loadBank();
+      } catch (e) { hsToast(`删除失败：${e.message}`); }
+    };
+  });
+}
+
+let bankEditing = null;
+
+function fillBankForm(q) {
+  if (!q) return;
+  bankEditing = q.id;
+  $('bankFormTitle').textContent = '编辑题目';
+  $('bankFUnit').value = q.unit || '';
+  $('bankFPrompt').value = q.prompt || '';
+  $('bankFType').value = q.itemType || '计算';
+  $('bankFDiff').value = q.difficulty || '基础';
+  $('bankFExam').value = q.examMethod || '';
+  $('bankFHint').value = q.hint || '';
+  $('bankFCancel').style.display = '';
+  $('bankFPrompt').focus();
+}
+
+function clearBankForm() {
+  bankEditing = null;
+  $('bankFormTitle').textContent = '新增题目';
+  for (const id of ['bankFUnit', 'bankFPrompt', 'bankFExam', 'bankFHint']) $(id).value = '';
+  $('bankFType').value = '计算';
+  $('bankFDiff').value = '基础';
+  $('bankFCancel').style.display = 'none';
 }
 
 async function loadContext() {
@@ -186,8 +232,45 @@ function renderCompose() {
           <input id="bankQ" placeholder="关键词" style="width:110px">
         </div>
         <div id="bankList"></div>
+        <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
+          <h4 style="margin:0 0 8px;font-size:14px" id="bankFormTitle">新增题目</h4>
+          <input id="bankFUnit" placeholder="单元（如 函数与极限）" style="width:100%;margin-bottom:6px">
+          <textarea id="bankFPrompt" placeholder="题面" style="width:100%;min-height:52px"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <select id="bankFType">${TYPES.map((t) => `<option>${t}</option>`).join('')}</select>
+            <select id="bankFDiff">${DIFFS.map((d) => `<option>${d}</option>`).join('')}</select>
+            <input id="bankFExam" placeholder="考法（难题必填）" style="width:150px">
+          </div>
+          <input id="bankFHint" placeholder="提示（分层支持，学生可见；可空）" style="width:100%;margin-top:6px">
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="bankFSave">保存到题库</button>
+            <button class="secondary" id="bankFCancel" style="display:none">取消编辑</button>
+          </div>
+          <div class="muted" id="bankFMsg" style="margin-top:6px"></div>
+        </div>
       </div>
     </div>`;
+    $('bankFSave').onclick = async () => {
+      const body = {
+        unit: $('bankFUnit').value.trim(), prompt: $('bankFPrompt').value,
+        itemType: $('bankFType').value, difficulty: $('bankFDiff').value,
+        examMethod: $('bankFExam').value.trim(), hint: $('bankFHint').value,
+      };
+      try {
+        if (bankEditing) {
+          await hsApi(`/api/teacher/question-bank/${bankEditing}`, { method: 'PUT', body: JSON.stringify(body) });
+          $('bankFMsg').textContent = '已更新。';
+        } else {
+          await hsApi('/api/teacher/question-bank', { method: 'POST', body: JSON.stringify(body) });
+          $('bankFMsg').textContent = '已加入题库。';
+        }
+        clearBankForm();
+        // 单元下拉可能有新单元：清掉已填标记让 loadBank 重建
+        delete $('bankUnit').dataset.filled;
+        loadBank();
+      } catch (e) { $('bankFMsg').textContent = `保存失败：${e.message}`; }
+    };
+    $('bankFCancel').onclick = () => { clearBankForm(); $('bankFMsg').textContent = ''; };
     $('addBlank').onclick = () => {
       items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', hint: '', variantKey: 'base', goalId: '' });
       renderItems();
