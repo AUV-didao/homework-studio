@@ -73,6 +73,19 @@ function notifyJudgmentDone(db, answer, assignment) {
   });
 }
 
+// 站内通知（I-40）：教师改判落库后通知作答学生本人。与 judgment_done
+// 同口径：通知只是指针，改判理由（cause）是学生端反馈里看的内容，
+// 不抄进通知正文。
+function notifyCorrection(db, answer, assignment) {
+  const item = db.prepare('SELECT ordinal FROM assignment_items WHERE id = ?').get(answer.assignment_item_id);
+  notify(db, answer.student_id, {
+    type: 'judgment_corrected',
+    title: `教师改判：${assignment.title}`,
+    body: item ? `第 ${item.ordinal} 题已被教师改判，去看看最新反馈` : '有一道题已被教师改判，去看看最新反馈',
+    assignmentId: assignment.id,
+  });
+}
+
 function insertTeacherJudgment(db, { answerId, verdict, cause, criteriaVersionId }) {
   const jid = randomUUID();
   db.prepare(
@@ -177,10 +190,10 @@ export function retryTask(db, answerId) {
 }
 
 // 教师改判（I-11 的 correct 动作复用）：写更正链 + 教师判断，
-// 此前的自动判断标记 superseded 但保留可查。
+// 此前的自动判断标记 superseded 但保留可查；落库后通知作答学生（I-40）。
 export function applyTeacherCorrection(db, { teacherId, answerId, verdict, reason = '' }) {
   const answer = db.prepare(
-    `SELECT an.*, s.assignment_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
+    `SELECT an.*, s.assignment_id, s.student_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
   ).get(answerId);
   if (!answer) throw new ToolError('not_found', '作答不存在');
   const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(answer.assignment_id);
@@ -202,6 +215,7 @@ export function applyTeacherCorrection(db, { teacherId, answerId, verdict, reaso
     db.exec('ROLLBACK');
     throw e;
   }
+  notifyCorrection(db, answer, assignment);
   return { judgmentId: jid, correctedFrom: prev?.id ?? null };
 }
 

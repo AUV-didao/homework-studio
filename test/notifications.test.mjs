@@ -1,4 +1,5 @@
 // 站内通知（I-36）：四个事件各产生一条通知，只发相关人；标已读后未读清零。
+// I-40 续：改判事件（N8/N9）——改判后只通知作答学生本人。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.mjs';
@@ -180,5 +181,53 @@ test('N7 未登录访问通知接口为 401', async () => {
   try {
     assert.equal((await call(fx.base, 'GET', '/api/notifications', null)).status, 401);
     assert.equal((await call(fx.base, 'POST', '/api/notifications/read', null, {})).status, 401);
+  } finally { fx.server.close(); }
+});
+
+test('N8 改判事件（I-40）：改判后作答学生收到恰好一条改判通知，不重发批改完成', async () => {
+  const fx = await fixture();
+  try {
+    const pub = fx.d.dispatch(fx.t, 'homework_assign', 'publish', { draftId: fx.draftId }, fx.ctx);
+    const itemId = fx.db.prepare('SELECT id FROM assignment_items WHERE assignment_id = ? ORDER BY ordinal LIMIT 1').get(pub.assignmentId).id;
+    submitAnswers(fx.db, fx.s1.id, pub.assignmentId, { [itemId]: '答案甲' });
+    const ans = fx.db.prepare(
+      `SELECT an.id FROM answers an JOIN submissions s ON s.id = an.submission_id
+       WHERE s.assignment_id = ? AND s.student_id = ? LIMIT 1`,
+    ).get(pub.assignmentId, fx.s1.id);
+    const rec = fx.d.dispatch(fx.t, 'homework_check', 'record_judgment',
+      { answerId: ans.id, verdict: 'wrong', evidenceQuote: '答案甲', cause: '列式漏条件' }, fx.ctx);
+    assert.equal(rec.recorded, true);
+    assert.equal(ofType(fx.db, fx.s1.id, 'judgment_done').length, 1);
+    assert.equal(ofType(fx.db, fx.s1.id, 'judgment_corrected').length, 0, '未改判不应有改判通知');
+    const cor = fx.d.dispatch(fx.t, 'homework_check', 'correct',
+      { answerId: ans.id, verdict: 'correct', reason: '复核后认定列式完整' }, fx.ctx);
+    assert.ok(cor.judgmentId);
+    const list = ofType(fx.db, fx.s1.id, 'judgment_corrected');
+    assert.equal(list.length, 1, '一次改判恰好一条通知');
+    assert.equal(list[0].assignmentId, pub.assignmentId);
+    assert.match(list[0].title, /改判/);
+    assert.match(list[0].body, /已被教师改判/);
+    assert.equal(ofType(fx.db, fx.s1.id, 'judgment_done').length, 1, '改判不重发批改完成通知');
+  } finally { fx.server.close(); }
+});
+
+test('N9 改判通知只达本人：同班他人、外班学生、其他教师都收不到', async () => {
+  const fx = await fixture();
+  try {
+    const pub = fx.d.dispatch(fx.t, 'homework_assign', 'publish', { draftId: fx.draftId }, fx.ctx);
+    const itemId = fx.db.prepare('SELECT id FROM assignment_items WHERE assignment_id = ? ORDER BY ordinal LIMIT 1').get(pub.assignmentId).id;
+    submitAnswers(fx.db, fx.s1.id, pub.assignmentId, { [itemId]: '答案甲' });
+    const ans = fx.db.prepare(
+      `SELECT an.id FROM answers an JOIN submissions s ON s.id = an.submission_id
+       WHERE s.assignment_id = ? AND s.student_id = ? LIMIT 1`,
+    ).get(pub.assignmentId, fx.s1.id);
+    fx.d.dispatch(fx.t, 'homework_check', 'record_judgment',
+      { answerId: ans.id, verdict: 'wrong', evidenceQuote: '答案甲', cause: '列式漏条件' }, fx.ctx);
+    fx.d.dispatch(fx.t, 'homework_check', 'correct',
+      { answerId: ans.id, verdict: 'partial', reason: '部分步骤成立' }, fx.ctx);
+    assert.equal(ofType(fx.db, fx.s1.id, 'judgment_corrected').length, 1);
+    assert.equal(ofType(fx.db, fx.s2.id, 'judgment_corrected').length, 0, '同班他人不应收到');
+    assert.equal(ofType(fx.db, fx.outsider.id, 'judgment_corrected').length, 0, '外班学生不应收到');
+    assert.equal(ofType(fx.db, fx.t.id, 'judgment_corrected').length, 0, '改判教师本人不应收到');
   } finally { fx.server.close(); }
 });
