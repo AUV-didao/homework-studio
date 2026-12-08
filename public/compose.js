@@ -1,0 +1,218 @@
+// 出题页（I-25）：/build 的图形入口——题库选题＋手编题目 → 存草稿 → 改分类 → 发布。
+// 全部经服务端接口复用既有工具动作（save_draft / revise_classification / publish），本页不自创规则。
+const TYPES = ['计算', '解答', '证明', '填空', '选择'];
+const DIFFS = ['基础', '中等', '困难'];
+let items = [];
+let goals = [];
+let quotas = null;
+let editingDraft = null;
+
+const sel = (options, value) => options.map((o) =>
+  `<option value="${hsEsc(o)}" ${o === value ? 'selected' : ''}>${hsEsc(o)}</option>`).join('');
+
+function itemRow(it, i) {
+  return `<div class="qrow" data-i="${i}">
+    <textarea data-f="prompt" placeholder="题面">${hsEsc(it.prompt)}</textarea>
+    <div class="qmeta">
+      <select data-f="itemType">${sel(TYPES, it.itemType)}</select>
+      <select data-f="difficulty">${sel(DIFFS, it.difficulty)}</select>
+      <input data-f="variantKey" value="${hsEsc(it.variantKey || 'base')}" style="width:90px" title="变体">
+      <select data-f="goalId"><option value="">不挂目标</option>${goals.map((g) =>
+        `<option value="${g.id}" ${g.id === it.goalId ? 'selected' : ''}>${hsEsc(g.name)}</option>`).join('')}</select>
+      <input data-f="examMethod" value="${hsEsc(it.examMethod || '')}" placeholder="考法（难题必填）" style="width:150px">
+      <button class="secondary" data-act="del">删除</button>
+    </div>
+  </div>`;
+}
+
+function renderItems() {
+  $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目：从右侧题库添加，或手编一题。</p>';
+  const min = quotas?.minItems ?? 8;
+  $('countLine').textContent = `已选 ${items.length} 题（下限 ${min} 题）`;
+  $('itemsBox').querySelectorAll('.qrow').forEach((row) => {
+    const i = Number(row.dataset.i);
+    row.querySelectorAll('[data-f]').forEach((el) => {
+      el.onchange = () => { items[i][el.dataset.f] = el.value; };
+    });
+    row.querySelector('[data-act="del"]').onclick = () => { items.splice(i, 1); renderItems(); };
+  });
+}
+
+async function loadBank() {
+  const qs = new URLSearchParams();
+  if ($('bankUnit').value) qs.set('unit', $('bankUnit').value);
+  if ($('bankDiff').value) qs.set('difficulty', $('bankDiff').value);
+  if ($('bankQ').value.trim()) qs.set('q', $('bankQ').value.trim());
+  const { questions, units } = await hsApi(`/api/teacher/question-bank?${qs}`);
+  if (!$('bankUnit').dataset.filled) {
+    $('bankUnit').innerHTML = '<option value="">全部单元</option>' + units.map((u) => `<option>${hsEsc(u)}</option>`).join('');
+    $('bankUnit').dataset.filled = '1';
+  }
+  $('bankList').innerHTML = questions.map((q) => `<div class="bank-item">
+      <div>${hsEsc(q.prompt)}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
+        <span class="chip plain">${hsEsc(q.unit)}</span><span class="chip plain">${hsEsc(q.itemType)}</span>
+        <span class="chip plain">${hsEsc(q.difficulty)}</span>
+        ${q.examMethod ? `<span class="chip plain">${hsEsc(q.examMethod)}</span>` : ''}
+        <button class="secondary" data-add="${q.id}">添加</button>
+      </div>
+    </div>`).join('') || '<p class="muted">题库无匹配题目。</p>';
+  $('bankList').querySelectorAll('[data-add]').forEach((b) => {
+    b.onclick = () => {
+      const q = questions.find((x) => x.id === b.dataset.add);
+      items.push({
+        prompt: q.prompt, itemType: q.itemType, difficulty: q.difficulty,
+        examMethod: q.examMethod || '', variantKey: 'base', goalId: '',
+      });
+      renderItems();
+    };
+  });
+}
+
+async function loadContext() {
+  const classId = hsCurrentClassId();
+  if (!classId) return;
+  const unit = $('unitIn').value.trim();
+  const data = await hsApi(`/api/teacher/build-context?classId=${encodeURIComponent(classId)}&unit=${encodeURIComponent(unit)}`);
+  quotas = data.quotas;
+  goals = data.goals ?? [];
+  renderItems();
+}
+
+async function loadDrafts() {
+  const classId = hsCurrentClassId();
+  if (!classId) { $('draftList').innerHTML = '<p class="muted">先在左栏选择班级。</p>'; return; }
+  const { drafts } = await hsApi(`/api/teacher/drafts?classId=${encodeURIComponent(classId)}`);
+  $('draftList').innerHTML = drafts.map((d) => `<div class="card" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+        <div><strong>${hsEsc(d.title)}</strong> <span class="muted">${hsEsc(d.unit || '')} · ${d.item_count} 题</span></div>
+        <span class="chip ${d.status === 'draft' ? 'amber' : 'blue'} plain">${d.status === 'draft' ? '草稿' : '已发布'}</span>
+      </div>
+      ${d.status === 'draft' ? `<div style="margin-top:8px"><button class="secondary" data-open="${d.id}">打开</button></div>` : ''}
+    </div>`).join('') || '<p class="muted">暂无草稿。</p>';
+  $('draftList').querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => openDraft(b.dataset.open); });
+}
+
+async function openDraft(id) {
+  const { draft, items: rows } = await hsApi(`/api/teacher/drafts/${id}`);
+  editingDraft = draft;
+  $('editorCard').style.display = 'none';
+  $('detailCard').style.display = '';
+  $('detailTitle').textContent = draft.title;
+  $('detailItems').innerHTML = rows.map((it) => `<div class="qrow" data-item="${it.id}">
+      <div>${hsEsc(it.prompt)}</div>
+      <div class="qmeta">
+        <select data-f="itemType">${sel(TYPES, it.final_classification.itemType)}</select>
+        <select data-f="difficulty">${sel(DIFFS, it.final_classification.difficulty)}</select>
+        <button class="secondary" data-act="revise">保存分类</button>
+      </div>
+    </div>`).join('');
+  $('detailItems').querySelectorAll('.qrow').forEach((row) => {
+    row.querySelector('[data-act="revise"]').onclick = async () => {
+      try {
+        await hsApi(`/api/teacher/drafts/${id}/revise`, {
+          method: 'POST',
+          body: JSON.stringify({
+            itemId: row.dataset.item,
+            classification: {
+              itemType: row.querySelector('[data-f="itemType"]').value,
+              difficulty: row.querySelector('[data-f="difficulty"]').value,
+            },
+          }),
+        });
+        hsToast('分类已保存');
+      } catch (e) { hsToast(`保存失败：${e.message}`); }
+    };
+  });
+}
+
+hsMount({
+  active: 'compose', title: '出题', subtitle: '',
+  render(el) {
+    el.innerHTML = `<div class="cols">
+      <div>
+        <div class="card" id="editorCard">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="titleIn" placeholder="作业标题" style="flex:2;min-width:180px">
+            <input id="unitIn" placeholder="单元（如 函数与极限）" style="flex:1;min-width:140px">
+          </div>
+          <div id="itemsBox" style="margin-top:12px"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <button class="secondary" id="addBlank">＋ 手编一题</button>
+            <span class="muted" id="countLine"></span>
+            <span style="flex:1"></span>
+            <button id="saveDraft">存草稿</button>
+          </div>
+          <div class="muted" id="saveMsg" style="margin-top:6px"></div>
+        </div>
+        <div class="card" id="detailCard" style="display:none">
+          <h3 style="margin-top:0;font-size:16px" id="detailTitle"></h3>
+          <div id="detailItems"></div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button id="publishBtn">发布</button>
+            <button class="secondary" id="backBtn">返回</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3 style="margin-top:0;font-size:16px">草稿</h3>
+          <div id="draftList"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;font-size:16px">题库</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <select id="bankUnit"><option value="">全部单元</option></select>
+          <select id="bankDiff"><option value="">全部难度</option>${DIFFS.map((d) => `<option>${d}</option>`).join('')}</select>
+          <input id="bankQ" placeholder="关键词" style="width:110px">
+        </div>
+        <div id="bankList"></div>
+      </div>
+    </div>`;
+    $('addBlank').onclick = () => {
+      items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', variantKey: 'base', goalId: '' });
+      renderItems();
+    };
+    $('unitIn').onchange = loadContext;
+    $('saveDraft').onclick = async () => {
+      const classId = hsCurrentClassId();
+      if (!classId) { hsToast('先在左栏选择班级'); return; }
+      try {
+        const out = await hsApi('/api/teacher/drafts', {
+          method: 'POST',
+          body: JSON.stringify({
+            classId, title: $('titleIn').value.trim(), unit: $('unitIn').value.trim(),
+            items: items.map((it) => ({
+              prompt: it.prompt, itemType: it.itemType, difficulty: it.difficulty,
+              examMethod: it.examMethod || undefined, variantKey: it.variantKey || 'base',
+              goalId: it.goalId || undefined,
+            })),
+          }),
+        });
+        $('saveMsg').textContent = `已存草稿（${out.itemCount} 题）。`;
+        items = [];
+        renderItems();
+        loadDrafts();
+      } catch (e) { $('saveMsg').textContent = `存草稿失败：${e.message}`; }
+    };
+    $('backBtn').onclick = () => {
+      editingDraft = null;
+      $('detailCard').style.display = 'none';
+      $('editorCard').style.display = '';
+    };
+    $('publishBtn').onclick = async () => {
+      if (!editingDraft) return;
+      try {
+        await hsApi(`/api/teacher/drafts/${editingDraft.id}/publish`, { method: 'POST', body: '{}' });
+        hsToast('已发布，可在作业页查看');
+        $('backBtn').click();
+        loadDrafts();
+      } catch (e) { hsToast(`发布失败：${e.message}`); }
+    };
+    for (const id of ['bankUnit', 'bankDiff']) $(id).onchange = loadBank;
+    $('bankQ').oninput = loadBank;
+    renderItems();
+    loadBank();
+    loadContext();
+    loadDrafts();
+  },
+});

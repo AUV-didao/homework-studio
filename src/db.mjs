@@ -187,6 +187,21 @@ export const MIGRATIONS = [
     );
     `,
   },
+  {
+    version: 2,
+    name: 'question_bank',
+    sql: `
+    CREATE TABLE question_bank (
+      id TEXT PRIMARY KEY,
+      unit TEXT NOT NULL DEFAULT '',
+      prompt TEXT NOT NULL,
+      item_type TEXT NOT NULL,
+      difficulty TEXT NOT NULL,
+      exam_method TEXT,
+      created_at TEXT NOT NULL
+    );
+    `,
+  },
 ];
 
 export function openDb(path) {
