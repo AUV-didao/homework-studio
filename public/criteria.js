@@ -47,7 +47,7 @@ async function load() {
           <h2 style="font-size:20px">${hsEsc(unit)}</h2>
           ${current ? `<span class="chip blue plain">当前 v${current.version}</span>` : '<span class="chip amber plain">未建判据</span>'}
         </div>
-        <div style="margin-top:10px">${current ? contentHtml(current.content) : '<span class="muted">还没有判据版本。/build 构建分层作业时会按当前版本出题；没有判据时请先保存一版。</span>'}</div>
+        <div style="margin-top:10px">${current ? contentHtml(current.content) : '<span class="muted">还没有判据版本。</span>'}</div>
       </div>
       <div class="cols-2" style="align-items:start">
         <div class="card">
@@ -69,11 +69,11 @@ async function load() {
               <button id="addGoalBtn" class="secondary">新增目标</button>
             </div>
             <p class="error" id="goalErr"></p>
-            <p class="faint" style="margin:4px 0 0">单元目标是本单元要达成的；观察目标是批改时要看的维度（学情矩阵按它分组）。</p>
+            
           </div>
           <div class="card">
             <h3 style="font-size:16px">保存新版本</h3>
-            <p class="muted" style="margin-top:0">保存即生成 v${(current?.version ?? 0) + 1}，旧版本与已发布的作业不受影响。内容写 JSON 对象，例如 <code>{"达到要求": "步骤完整且结论正确", "未达到": "关键步骤缺失"}</code>。</p>
+            <p class="muted" style="margin-top:0">保存将生成 v${(current?.version ?? 0) + 1}。内容为 JSON 对象，例如 <code>{"达到要求": "步骤完整且结论正确", "未达到": "关键步骤缺失"}</code>。</p>
             <div class="field"><label>判据内容（JSON）<textarea id="criteriaJson" rows="6" placeholder='{"达到要求": "…", "未达到": "…"}'></textarea></label></div>
             <button id="saveBtn">保存为新版本</button>
             <p class="error" id="saveErr"></p>

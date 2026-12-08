@@ -55,7 +55,7 @@ function hsSidebarHtml(active, extraHtml = '') {
       <label style="padding:0 8px">当前班级（召回范围）
         <select id="hsClassSelect" style="margin-top:6px"></select>
       </label>
-      <div id="hsClassHint" class="faint" style="padding:6px 8px 0">切换班级 = 切换 OpenViking 召回范围，会话列表不分区。</div>
+      
       <div id="hsRecent" style="padding:8px 8px 0"></div>
     </div>
     <div class="bottom">
@@ -72,7 +72,7 @@ function hsRenderLogin(mount, onDone) {
   mount.innerHTML = `
     <div class="login-wrap" style="min-height:60vh">
       <div class="login-card">
-        <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1><div class="muted">登录后继续使用本页</div></div>
+        <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1></div>
         <div class="card">
           <div class="field"><label>用户名<input id="hsLoginUser" autocomplete="username"></label></div>
           <div class="field"><label>密码<input id="hsLoginPass" type="password" autocomplete="current-password"></label></div>

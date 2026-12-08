@@ -16,13 +16,13 @@ async function boot() {
 async function load() {
   const list = $('list');
   if (!classId) {
-    $('classLine').textContent = '暂无班级';
+    
     list.innerHTML = '<div class="empty"><div class="big">还没有班级</div>先去班级管理创建班级。<div class="act"><a class="btn" href="/classes.html">去班级管理</a></div></div>';
     return;
   }
   const { classes } = await hsApi('/api/teacher/classes');
   const cls = classes.find((c) => c.id === classId);
-  $('classLine').textContent = cls ? `当前班级：${cls.name}（切换班级在左栏）` : '';
+  
   const { assignments } = await hsApi(`/api/teacher/assignments?classId=${classId}`);
   if (!assignments.length) {
     list.innerHTML = '<div class="empty"><div class="big">还没有已发布的作业</div>在会话里用 /build 出题、/assign 发布。<div class="act"><a class="btn" href="/teacher.html">去会话出题</a></div></div>';
@@ -72,7 +72,7 @@ async function openDetail(a) {
           <span style="flex:1"></span>
           <a href="/dashboard.html">在看板里讲评 →</a>
         </div>
-        <div class="muted">发布于 ${hsEsc(a.published_at || '')} · 题目与判据版本在发布时已冻结，后续改题库不影响本作业</div>
+        <div class="muted">发布于 ${hsEsc(a.published_at || '')}</div>
         <div class="bar" style="margin:14px 0 6px"><div style="width:${pct}%"></div></div>
         <div class="muted">已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）· 优先核对 ${summary.priorityReview.length} 份</div>
       </div>

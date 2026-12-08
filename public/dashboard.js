@@ -123,7 +123,7 @@ async function load(assignmentId) {
   for (const s of learning.students) for (const g of s.goals) goalIds.set(g.goalId, g.goalName);
   const wrap = $('matrixWrap');
   if (!learning.students.length || !goalIds.size) {
-    wrap.innerHTML = '<span class="muted">尚无学情数据（需要学生提交首次正式作答）。</span>';
+    wrap.innerHTML = '<span class="muted">尚无学情数据。</span>';
     return;
   }
   const table = document.createElement('table');
