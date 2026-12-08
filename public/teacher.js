@@ -21,7 +21,7 @@ async function api(path, options = {}) {
 
 async function boot() {
   const shell = await hsInitShell('chat', {
-    onClassChange: (id) => { currentClassId = id; loadRecent(); },
+    onClassChange: (id) => { currentClassId = id; },
   });
   if (!shell.loggedIn) return;
   $('loginView').hidden = true;
@@ -30,21 +30,6 @@ async function boot() {
   const { commands } = await api('/api/teacher/commands');
   $('cmdList').innerHTML = commands.map((c) => `<option value="${esc(c.command)} ">${esc(c.description)}</option>`).join('');
   await ensureConversation();
-  await loadRecent();
-}
-
-async function loadRecent() {
-  const box = $('hsRecent');
-  if (!currentClassId) { box.innerHTML = '<span class="faint">暂无班级</span>'; return; }
-  try {
-    const { assignments } = await api(`/api/teacher/assignments?classId=${currentClassId}`);
-    if (!assignments.length) { box.innerHTML = '<span class="faint">近期作业：暂无已发布作业</span>'; return; }
-    box.innerHTML = '<div class="faint" style="margin-bottom:4px">近期作业</div>' + assignments.slice(0, 4).map((a) => `
-      <div style="display:flex;gap:6px;align-items:center;padding:3px 0">
-        <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px">${esc(a.title)}</span>
-        <span class="chip ${a.status === 'published' ? 'blue' : ''} plain">${esc(a.status)}</span>
-      </div>`).join('');
-  } catch { box.innerHTML = ''; }
 }
 
 $('loginBtn').onclick = async () => {
