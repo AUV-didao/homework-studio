@@ -30,6 +30,12 @@ export function createUser(db, { role, username, displayName, password }) {
   return user;
 }
 
+export function listTeachers(db) {
+  return db.prepare(
+    "SELECT id, username, display_name, created_at FROM users WHERE role = 'teacher' ORDER BY created_at, username",
+  ).all();
+}
+
 export function verifyCredentials(db, username, password) {
   const row = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (!row || !checkPassword(password, row.password_hash)) return null;
