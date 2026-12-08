@@ -9,6 +9,7 @@ import * as C from './criteria.mjs';
 import { getQuotas, setQuotas, validateQuotas, LOGIN_THROTTLE } from './config.mjs';
 import { createLoginThrottle } from './login-throttle.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
+import { listNotifications, markNotificationsRead } from './notifications.mjs';
 import { assignmentExpired } from './assign.mjs';
 import { listQuestionBank, createQuestion, updateQuestion, deleteQuestion } from './question-bank.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
@@ -188,6 +189,19 @@ export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle 
           kind: body.kind ?? 'initial', hintSeen: !!body.hintSeen,
         });
         return sendJson(res, 200, { receipt });
+      }
+
+      // ---- 站内通知（I-36）：师生共用，只按登录用户本人收口 ----
+      if (req.method === 'GET' && path === '/api/notifications') {
+        const user = authUser(db, req);
+        if (!user) return sendJson(res, 401, { error: '未登录' });
+        return sendJson(res, 200, listNotifications(db, user.id));
+      }
+      if (req.method === 'POST' && path === '/api/notifications/read') {
+        const user = authUser(db, req);
+        if (!user) return sendJson(res, 401, { error: '未登录' });
+        const body = await readJson(req);
+        return sendJson(res, 200, markNotificationsRead(db, user.id, body.id ?? null));
       }
 
       // ---- 教师端（I-13）----
