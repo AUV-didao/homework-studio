@@ -6,6 +6,7 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
 import * as C from './criteria.mjs';
+import { getQuotas, setQuotas, validateQuotas } from './config.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
 import { assignmentExpired } from './assign.mjs';
 import { listQuestionBank } from './question-bank.mjs';
@@ -208,6 +209,28 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             unit: url.searchParams.get('unit') ?? '',
           }, { classId });
           return sendJson(res, 200, data);
+        }
+        if (req.method === 'GET' && path === '/api/teacher/quotas') {
+          // 配额配置页（I-30）：数据层 getQuotas/setQuotas 已存在（I-08），此处只做 HTTP 适配与校验
+          const classId = url.searchParams.get('classId');
+          if (!classId || !A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          return sendJson(res, 200, { quotas: getQuotas(db, classId) });
+        }
+        if (req.method === 'PUT' && path === '/api/teacher/quotas') {
+          const body = await readJson(req);
+          if (!body.classId || !A.isClassTeacher(db, body.classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const incoming = body.quotas ?? {};
+          const errors = validateQuotas(incoming);
+          if (errors.length) return sendJson(res, 400, { error: errors.join('；') });
+          const clean = {};
+          for (const k of ['total', 'minItems', 'maxItems', 'difficultyMix', 'typeMix']) {
+            if (incoming[k] !== undefined) clean[k] = incoming[k];
+          }
+          return sendJson(res, 200, { quotas: setQuotas(db, body.classId, clean) });
         }
         if (req.method === 'GET' && path === '/api/teacher/drafts') {
           const classId = url.searchParams.get('classId');

@@ -22,6 +22,39 @@ export function getQuotas(db, classId) {
   };
 }
 
+const intIn = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+
+export function validateQuotas(quotas) {
+  const errors = [];
+  if (!quotas || typeof quotas !== 'object' || Array.isArray(quotas)) return ['配额须为一组数值'];
+  if (quotas.total !== undefined && !intIn(quotas.total, 1, 60)) errors.push('总题量须为 1–60 的整数');
+  if (quotas.minItems !== undefined && !intIn(quotas.minItems, 1, 60)) errors.push('题量下限须为 1–60 的整数');
+  if (quotas.maxItems !== undefined && !intIn(quotas.maxItems, 1, 60)) errors.push('题量上限须为 1–60 的整数');
+  if (intIn(quotas.minItems, 1, 60) && intIn(quotas.maxItems, 1, 60) && quotas.minItems > quotas.maxItems) {
+    errors.push('题量下限不可超过上限');
+  }
+  if (intIn(quotas.total, 1, 60) && intIn(quotas.minItems, 1, 60) && intIn(quotas.maxItems, 1, 60)
+    && (quotas.total < quotas.minItems || quotas.total > quotas.maxItems)) {
+    errors.push('总题量须在题量上下限之间');
+  }
+  if (quotas.difficultyMix !== undefined) {
+    const mix = quotas.difficultyMix;
+    if (!mix || typeof mix !== 'object' || Array.isArray(mix)) errors.push('难度配比须为一组数值');
+    else for (const [k, v] of Object.entries(mix)) {
+      if (!['基础', '中等', '困难'].includes(k)) errors.push(`难度配比不含 ${k}`);
+      else if (!intIn(v, 0, 60)) errors.push(`难度配比 ${k} 须为 0–60 的整数`);
+    }
+  }
+  if (quotas.typeMix !== undefined) {
+    const mix = quotas.typeMix;
+    if (!mix || typeof mix !== 'object' || Array.isArray(mix)) errors.push('题型配比须为一组数值');
+    else for (const [k, v] of Object.entries(mix)) {
+      if (!intIn(v, 0, 60)) errors.push(`题型配比 ${k} 须为 0–60 的整数`);
+    }
+  }
+  return errors;
+}
+
 export function setQuotas(db, classId, quotas) {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .run(`quotas:${classId}`, JSON.stringify(quotas));
