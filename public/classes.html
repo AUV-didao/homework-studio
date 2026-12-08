@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homework-studio · 班级管理</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">班级管理</span>
+      <span class="muted">班级、学生名单、批量导入、密码重置</span>
+    </div>
+    <div id="gate"></div>
+    <div class="page" id="wrap" hidden>
+      <div class="page-head">
+        <div><h1>班级管理</h1><div class="muted">选中的班级会成为左栏的当前班级（OpenViking 召回范围）</div></div>
+      </div>
+      <div class="list-detail">
+        <div class="grid" id="classList"></div>
+        <div class="detail-col" id="detail">
+          <div class="empty"><div class="big">选一个班级看名单</div>左侧点开任意班级：学生名单、批量导入、重置密码。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/shell.js"></script>
+<script src="/classes.js"></script>
+</body>
+</html>

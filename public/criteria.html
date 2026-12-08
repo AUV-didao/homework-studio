@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homework-studio · 判据管理</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">判据管理</span>
+      <span class="muted">单元目标、判据版本（只增不改）、观察目标</span>
+    </div>
+    <div id="gate"></div>
+    <div class="page" id="wrap" hidden>
+      <div class="page-head">
+        <div><h1>判据管理</h1><div class="muted">判据只增版本、永不改写：保存即生成新版本，旧判断永远按其引用的旧版本呈现</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:220px;margin:0"><label>单元（与作业的单元名一致）
+            <input id="unitInput" placeholder="例如：一次函数" autocomplete="off"></label></div>
+          <button id="loadBtn">查看该单元</button>
+        </div>
+      </div>
+      <div id="body"></div>
+    </div>
+  </div>
+</div>
+<script src="/shell.js"></script>
+<script src="/criteria.js"></script>
+</body>
+</html>
