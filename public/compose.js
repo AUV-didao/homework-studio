@@ -15,6 +15,7 @@ const sel = (options, value) => options.map((o) =>
 function itemRow(it, i) {
   return `<div class="qrow" data-i="${i}">
     <textarea data-f="prompt" placeholder="题面">${hsEsc(it.prompt)}</textarea>
+    <input data-f="hint" value="${hsEsc(it.hint || '')}" placeholder="提示（分层支持，学生可见；可空）" style="width:100%;margin-top:6px">
     <div class="qmeta">
       <select data-f="itemType">${sel(TYPES, it.itemType)}</select>
       <select data-f="difficulty">${sel(DIFFS, it.difficulty)}</select>
@@ -52,6 +53,7 @@ async function loadBank() {
   }
   $('bankList').innerHTML = questions.map((q) => `<div class="bank-item">
       <div>${hsEsc(q.prompt)}</div>
+      ${q.hint ? `<div class="muted" style="margin-top:4px">提示：${hsEsc(q.hint)}</div>` : ''}
       <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
         <span class="chip plain">${hsEsc(q.unit)}</span><span class="chip plain">${hsEsc(q.itemType)}</span>
         <span class="chip plain">${hsEsc(q.difficulty)}</span>
@@ -64,7 +66,7 @@ async function loadBank() {
       const q = questions.find((x) => x.id === b.dataset.add);
       items.push({
         prompt: q.prompt, itemType: q.itemType, difficulty: q.difficulty,
-        examMethod: q.examMethod || '', variantKey: 'base', goalId: '',
+        examMethod: q.examMethod || '', hint: q.hint || '', variantKey: 'base', goalId: '',
       });
       renderItems();
     };
@@ -102,6 +104,7 @@ async function openDraft(id) {
   $('detailTitle').textContent = draft.title;
   $('detailItems').innerHTML = rows.map((it) => `<div class="qrow" data-item="${it.id}">
       <div>${hsEsc(it.prompt)}</div>
+      ${it.hint ? `<div class="muted" style="margin-top:4px">提示：${hsEsc(it.hint)}</div>` : ''}
       <div class="qmeta">
         <select data-f="itemType">${sel(TYPES, it.final_classification.itemType)}</select>
         <select data-f="difficulty">${sel(DIFFS, it.final_classification.difficulty)}</select>
@@ -168,7 +171,7 @@ function renderCompose() {
       </div>
     </div>`;
     $('addBlank').onclick = () => {
-      items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', variantKey: 'base', goalId: '' });
+      items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', hint: '', variantKey: 'base', goalId: '' });
       renderItems();
     };
     $('unitIn').onchange = loadContext;
@@ -181,7 +184,8 @@ function renderCompose() {
             classId, title: $('titleIn').value.trim(), unit: $('unitIn').value.trim(),
             items: items.map((it) => ({
               prompt: it.prompt, itemType: it.itemType, difficulty: it.difficulty,
-              examMethod: it.examMethod || undefined, variantKey: it.variantKey || 'base',
+              examMethod: it.examMethod || undefined, hint: it.hint ?? '',
+              variantKey: it.variantKey || 'base',
               goalId: it.goalId || undefined,
             })),
           }),

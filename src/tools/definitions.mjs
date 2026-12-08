@@ -89,7 +89,7 @@ export const TOOL_DEFINITIONS = [
         description: '保存草稿并校验：题型/难度分类齐全、难题须带考法类别、同卷去重、题量在配置上下限内。返回草稿与逐题校验结果。',
         params: {
           title: S('作业标题'), unit: S('单元'),
-          items: A('题目：[{prompt, itemType, difficulty, examMethod, goalId, variantKey}]'),
+          items: A('题目：[{prompt, itemType, difficulty, examMethod, hint, goalId, variantKey}]，hint 为可选提示（分层支持层，学生可见）'),
           mode: S('出题方式'), quotas: O('本次配额（可选）'),
         },
         required: ['title', 'items'],

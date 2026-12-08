@@ -23,7 +23,7 @@ function buildContext(ctx, { unit, mode = 'by_goal' }) {
   const goals = listGoals(ctx.db, unit);
   // 可复用原题：本班已发布作业的题目快照（只有题面与分类，无学生作答数据）
   const reusableItems = ctx.db.prepare(
-    `SELECT ai.prompt, ai.item_type, ai.difficulty, ai.exam_method, ai.goal_id
+    `SELECT ai.prompt, ai.item_type, ai.difficulty, ai.exam_method, ai.hint, ai.goal_id
      FROM assignment_items ai JOIN assignments a ON a.id = ai.assignment_id
      WHERE a.class_id = ? AND (? = '' OR a.unit = ?) ORDER BY a.published_at DESC LIMIT 200`,
   ).all(classId, unit, unit);
@@ -58,6 +58,8 @@ function buildPlan(ctx, { mode, quotas: quotasOverride, tierPlan }) {
   return { mode, quotas, variants };
 }
 
+export const MAX_HINT_LENGTH = 2000;
+
 export function validateItems(items, quotas) {
   const errors = [];
   if (!Array.isArray(items) || items.length === 0) return ['题目列表为空'];
@@ -70,6 +72,9 @@ export function validateItems(items, quotas) {
     if (!it.itemType) errors.push(`${label}缺题型分类`);
     if (!it.difficulty) errors.push(`${label}缺难度分类`);
     if (it.difficulty === '困难' && !it.examMethod) errors.push(`${label}为难题，须带考法类别`);
+    if (it.hint !== undefined && it.hint !== null && (typeof it.hint !== 'string' || it.hint.length > MAX_HINT_LENGTH)) {
+      errors.push(`${label}提示须为 ${MAX_HINT_LENGTH} 字以内的文字`);
+    }
     const key = normPrompt(it.prompt ?? '');
     if (key && seen.has(key)) errors.push(`${label}与第 ${seen.get(key) + 1} 题题面重复`);
     if (key) seen.set(key, i);
@@ -95,15 +100,15 @@ function saveDraft(ctx, { title, unit = '', items, mode = 'by_goal', quotas: quo
     ).run(draft.id, classId, ctx.actor.id, title, unit, mode,
       JSON.stringify(quotas), criteria?.id ?? null, t, t);
     const insert = ctx.db.prepare(
-      `INSERT INTO draft_items (id, draft_id, ordinal, variant_key, prompt, item_type, difficulty, exam_method, goal_id, original_classification, final_classification)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO draft_items (id, draft_id, ordinal, variant_key, prompt, item_type, difficulty, exam_method, hint, goal_id, original_classification, final_classification)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     );
     items.forEach((it, i) => {
       const classification = JSON.stringify({
         itemType: it.itemType, difficulty: it.difficulty, examMethod: it.examMethod ?? null,
       });
       insert.run(randomUUID(), draft.id, i + 1, it.variantKey ?? 'base', it.prompt,
-        it.itemType, it.difficulty, it.examMethod ?? null, it.goalId ?? null,
+        it.itemType, it.difficulty, it.examMethod ?? null, String(it.hint ?? ''), it.goalId ?? null,
         classification, classification);
     });
     ctx.db.exec('COMMIT');

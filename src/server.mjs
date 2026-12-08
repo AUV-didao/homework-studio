@@ -79,7 +79,7 @@ function studentAssignmentDetail(db, studentId, assignmentId) {
     support: JSON.parse(recipient.support),
     items: items.map((i) => ({
       id: i.id, ordinal: i.ordinal, prompt: i.prompt,
-      itemType: i.item_type, difficulty: i.difficulty,
+      itemType: i.item_type, difficulty: i.difficulty, hint: i.hint ?? '',
     })),
     rounds,
   };

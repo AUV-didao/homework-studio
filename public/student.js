@@ -193,7 +193,15 @@ async function openDetail(id) {
     const prev = lastRound?.answers.find((a) => a.itemId === item.id);
     if (prev?.text) ta.value = prev.text;
     textareas.set(item.id, ta);
-    form.append(label, p, ta);
+    form.append(label, p);
+    if (item.hint) {
+      const h = document.createElement('div');
+      h.className = 'muted';
+      h.style.margin = '4px 0 6px';
+      h.textContent = `提示：${item.hint}`;
+      form.append(h);
+    }
+    form.append(ta);
   }
   const hintLabel = document.createElement('label');
   hintLabel.innerHTML = '<input type="checkbox" id="hintSeen" style="width:auto"> 我看过提示（订正将不算独立作答）';
