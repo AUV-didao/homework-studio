@@ -290,6 +290,17 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
           return sendJson(res, 200, { conversations: rows });
         }
         const msgMatch = /^\/api\/conversations\/([\w-]+)\/messages$/.exec(path);
+        if (req.method === 'GET' && msgMatch) {
+          const conv = db.prepare('SELECT * FROM conversations WHERE id = ? AND teacher_id = ?').get(msgMatch[1], user.id);
+          if (!conv) return sendJson(res, 404, { error: '会话不存在' });
+          const rows = db.prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at, rowid').all(conv.id);
+          return sendJson(res, 200, {
+            messages: rows.map((m) => ({
+              id: m.id, role: m.role, content: m.content,
+              attachments: JSON.parse(m.attachments || '[]'), createdAt: m.created_at,
+            })),
+          });
+        }
         if (req.method === 'POST' && msgMatch) {
           const conv = db.prepare('SELECT * FROM conversations WHERE id = ? AND teacher_id = ?').get(msgMatch[1], user.id);
           if (!conv) return sendJson(res, 404, { error: '会话不存在' });
