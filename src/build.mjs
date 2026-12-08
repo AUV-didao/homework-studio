@@ -140,6 +140,23 @@ function reviseClassification(ctx, { draftId, itemId, classification }) {
   };
 }
 
+function deleteDraft(ctx, { draftId }) {
+  const draft = ctx.db.prepare('SELECT * FROM drafts WHERE id = ?').get(draftId);
+  if (!draft) throw new ToolError('not_found', '草稿不存在');
+  if (draft.teacher_id !== ctx.actor.id) throw new ToolError('forbidden', '无权删除他人草稿');
+  if (draft.status !== 'draft') throw new ToolError('invalid_state', '已发布草稿不可删除');
+  ctx.db.exec('BEGIN');
+  try {
+    ctx.db.prepare('DELETE FROM draft_items WHERE draft_id = ?').run(draftId);
+    ctx.db.prepare('DELETE FROM drafts WHERE id = ?').run(draftId);
+    ctx.db.exec('COMMIT');
+  } catch (e) {
+    ctx.db.exec('ROLLBACK');
+    throw e;
+  }
+  return { draftId, deleted: true };
+}
+
 export function buildHandlers() {
   return {
     homework_build: {
@@ -147,6 +164,7 @@ export function buildHandlers() {
       plan: buildPlan,
       save_draft: saveDraft,
       revise_classification: reviseClassification,
+      delete_draft: deleteDraft,
     },
   };
 }
