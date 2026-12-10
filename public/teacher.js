@@ -1,6 +1,6 @@
-// 教师会话页（I-13 壳 + I-17 改版）：左栏四块（会话 / 看板 / 上下文 / 管理），
-// 可折叠且记住状态（hs_sidebar_collapsed 存 localStorage）；斜杠命令确定性触发
-// 工具并结构化渲染结果，自然语言落库交 Vika 运行时。
+// 教师会话页（I-13 壳 + I-17 改版 + I-19 单会话化）：左栏与其它教师页共用共享壳；
+// 单会话模型（I-19 用户裁定）：没有新会话与会话列表，页面自动沿用最近一条会话，
+// 没有则自动创建；斜杠命令确定性触发工具并结构化渲染结果，自然语言落库交 Vika。
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -8,13 +8,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
 let token = localStorage.getItem('hs_teacher_token') || '';
 let conversationId = null;
 let currentClassId = localStorage.getItem('hs_current_class') || '';
-
-// 会话页也走共享壳：左栏与其它教师页同一结构、同一宽度；会话列表以 extra 块插在工作台之后。
-const CHAT_EXTRA = `
-  <div class="nav-block"><h3>会话</h3>
-    <button class="nav-item" id="newConvBtn"><span class="ic">＋</span>新会话</button>
-    <div id="convList"></div>
-  </div>`;
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -28,7 +21,6 @@ async function api(path, options = {}) {
 
 async function boot() {
   const shell = await hsInitShell('chat', {
-    extraHtml: CHAT_EXTRA,
     onClassChange: (id) => { currentClassId = id; loadRecent(); },
   });
   if (!shell.loggedIn) return;
@@ -37,21 +29,8 @@ async function boot() {
   currentClassId = shell.classId || currentClassId;
   const { commands } = await api('/api/teacher/commands');
   $('cmdList').innerHTML = commands.map((c) => `<option value="${esc(c.command)} ">${esc(c.description)}</option>`).join('');
-  bindSidebar();
-  await loadConversations();
+  await ensureConversation();
   await loadRecent();
-}
-
-function bindSidebar() {
-  $('newConvBtn').onclick = async () => {
-    const { conversation } = await api('/api/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ classId: currentClassId || null, title: '新会话' }),
-    });
-    conversationId = conversation.id;
-    $('messages').innerHTML = '';
-    await loadConversations();
-  };
 }
 
 async function loadRecent() {
@@ -83,19 +62,16 @@ $('loginBtn').onclick = async () => {
 };
 $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
 
-async function loadConversations() {
+// 单会话：沿用最近一条（接口按 created_at DESC 返回，第一条即最近），没有则创建。
+async function ensureConversation() {
+  if (conversationId) return;
   const { conversations } = await api('/api/conversations');
-  const list = $('convList');
-  list.innerHTML = '';
-  for (const c of conversations) {
-    const btn = document.createElement('button');
-    btn.className = 'nav-item' + (c.id === conversationId ? ' active' : '');
-    btn.innerHTML = `<span class="ic">💬</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>`;
-    btn.querySelector('span:last-child').textContent = c.title || '未命名会话';
-    btn.onclick = () => { conversationId = c.id; loadConversations(); };
-    list.appendChild(btn);
-  }
-  if (!conversations.length) list.innerHTML = '<div class="faint" style="padding:2px 10px">暂无会话</div>';
+  if (conversations.length) { conversationId = conversations[0].id; return; }
+  const { conversation } = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ classId: currentClassId || null, title: '会话' }),
+  });
+  conversationId = conversation.id;
 }
 
 function addMsg(cls, text) {
@@ -151,7 +127,7 @@ function addToolResult(command, result) {
 async function send() {
   const content = $('input').value.trim();
   if (!content) return;
-  if (!conversationId) await $('newConvBtn').onclick();
+  await ensureConversation();
   // 发送状态可见：先显示用户消息，输入在成功前不清空，失败时原样保留并可重试。
   addMsg('user', content);
   $('sendBtn').disabled = true;
@@ -188,7 +164,7 @@ $('attachBtn').onclick = () => $('attach').click();
 $('attach').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  if (!conversationId) await $('newConvBtn').onclick();
+  await ensureConversation();
   const buf = await file.arrayBuffer();
   let binary = '';
   const bytes = new Uint8Array(buf);
