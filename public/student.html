@@ -32,6 +32,16 @@
     <button id="loginBtn">登录</button>
   </section>
 
+  <section id="pwView" class="card" hidden style="margin-bottom:12px">
+    <h2 style="margin-top:0;font-size:18px">修改密码</h2>
+    <label>当前密码<input id="stuCurPass" type="password" autocomplete="current-password"></label>
+    <label>新密码<input id="stuNewPass" type="password" autocomplete="new-password"></label>
+    <label>再输一次新密码<input id="stuNewPass2" type="password" autocomplete="new-password"></label>
+    <p id="stuPwErr" class="error"></p>
+    <p id="stuPwOk" class="muted"></p>
+    <button id="stuChangeBtn">修改密码</button>
+  </section>
+
   <section id="listView" class="stack" hidden></section>
 
   <section id="detailView" hidden>
