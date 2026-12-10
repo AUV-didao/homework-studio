@@ -38,7 +38,6 @@ const HS_NAV = [
   { block: '管理', items: [
     { key: 'classes', href: '/classes.html', icon: '👥', label: '班级管理' },
     { key: 'criteria', href: '/criteria.html', icon: '🎯', label: '判据管理' },
-    { key: 'account', href: '/account.html', icon: '👤', label: '账号' },
   ] },
 ];
 
@@ -49,22 +48,21 @@ function hsSidebarHtml(active, extraHtml = '') {
     </div>`).join('');
   return `
     <div class="brand"><div class="logo">分</div><div><div class="name">分层作业</div><div class="tag">homework-studio</div></div></div>
-    ${blocks}
-    ${extraHtml}
     <div class="nav-block"><h3>上下文</h3>
       <label style="padding:0 8px">当前班级（召回范围）
         <select id="hsClassSelect" style="margin-top:6px"></select>
       </label>
-      
-      <div id="hsRecent" style="padding:8px 8px 0"></div>
     </div>
+    ${blocks}
+    ${extraHtml}
     <div class="bottom">
-      <div class="user-card">
+      <div class="user-card" id="hsUserCard" title="账号">
         <div class="avatar" id="hsAvatar">师</div>
         <div class="grow"><div class="nm" id="hsUserName">教师</div><div class="faint" id="hsUserMeta">已登录</div></div>
         <button class="ghost small" id="hsLogout">退出</button>
       </div>
-    </div>`;
+    </div>
+    <div class="sb-resizer" id="hsResizer" title="拖动改宽 · 双击折叠"></div>`;
 }
 
 // 未登录时在页面主体渲染登录卡（不再让用户面对一行红字死胡同）。
@@ -100,6 +98,9 @@ function hsRenderLogin(mount, onDone) {
 }
 
 async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
+  // 恢复拖动改过的左栏宽度（I-20）。
+  const savedW = parseInt(localStorage.getItem('hs_sidebar_width') || '', 10);
+  if (savedW >= 200 && savedW <= 420) document.documentElement.style.setProperty('--sidebar-w', `${savedW}px`);
   // 窄屏默认收起左栏（抽屉式，不遮正文）；桌面默认展开；显式存过的状态优先。
   const stored = localStorage.getItem('hs_sidebar_collapsed');
   if (stored === '1' || (stored === null && window.innerWidth <= 760)) document.body.classList.add('sidebar-collapsed');
@@ -112,6 +113,35 @@ async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
       localStorage.removeItem('hs_teacher_token');
       location.href = '/teacher.html';
     };
+    // 账号入口收敛到用户卡：整卡点击进账号页（退出按钮除外）。
+    const card = document.getElementById('hsUserCard');
+    if (card) card.onclick = (e) => { if (e.target.id !== 'hsLogout') location.href = '/account.html'; };
+    // 左栏可拖动改宽（200–420px，存 localStorage）＋双击手柄折叠（I-20）。
+    const rz = document.getElementById('hsResizer');
+    if (rz) {
+      rz.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        document.body.classList.add('sb-dragging');
+        const startX = e.clientX;
+        const startW = sb.getBoundingClientRect().width;
+        const move = (ev) => {
+          const nw = Math.min(420, Math.max(200, startW + ev.clientX - startX));
+          document.documentElement.style.setProperty('--sidebar-w', `${nw}px`);
+        };
+        const up = () => {
+          document.body.classList.remove('sb-dragging');
+          localStorage.setItem('hs_sidebar_width', String(Math.round(sb.getBoundingClientRect().width)));
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+        };
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+      });
+      rz.addEventListener('dblclick', () => {
+        const c = document.body.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('hs_sidebar_collapsed', c ? '1' : '0');
+      });
+    }
   }
   const toggle = document.getElementById('toggleSidebar');
   if (toggle) {
