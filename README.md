@@ -64,7 +64,7 @@ node scripts/import-question-bank.mjs data/homework-studio.sqlite
   assignments.html（作业）、notifications.html（通知）、classes.html（班级管理）、criteria.html（判据管理）、
   quotas.html（配额配置）、account.html（账号）
 - 学生端：student.html（登录、作答、回执、结果与订正）；根路径 `/` 也指向学生端
-- index.html、classroom.html、pilot.html 是旧平台页面，随旧代码在 I-15 归档
+- 旧平台页面（index.html、classroom.html、pilot.html）已于 I-15 移入 `archive/`
 
 ## 测试
 
@@ -74,21 +74,16 @@ npm test   # node --test，跑 test/ 下全部测试（含页面启动冒烟）
 
 ## 目录
 
-- `src/` — 服务端：server.mjs 是新平台唯一服务；accounts / criteria / build /
-  assign / grading / check / learning / submissions / question-bank 等为其模块。
-  classroom*、platform*、pilot*、main.mjs、http.mjs、service.mjs、store.mjs、
-  worker.mjs 是旧平台代码，待 I-15 归档
+- `src/` — 服务端：server.mjs 是唯一服务（`npm start` 即它）；accounts / criteria / build /
+  assign / grading / check / learning / submissions / question-bank 等为其模块
 - `public/` — 前端页面（原生 HTML/JS，无构建）
 - `scripts/` — 运维脚本（题库导入）
 - `test/` — 测试（node --test）
-- `contracts/`、`fixtures/` — 旧平台的契约与样例，随旧代码在 I-15 归档
-- `docs/` — 文档（docs/legacy-platform-readme.md 为旧平台说明）
+- `archive/` — 旧平台归档（只读）：旧入口、旧页面、旧测试、契约样例与旧库都在这里，见 archive/README.md
 - `data/` — 运行时数据（SQLite 库、上传附件）
-- `homework-studio-直接上传/` — 初始上传的散文件，正在逐项收编/归档，勿在此新增代码
 
 ## 关于旧平台
 
-`npm start` 目前仍指向旧平台入口 `src/main.mjs`（默认端口 8080，数据库
-`data/homework.db`，环境变量 PORT / HOST / DB_PATH / WORKER_IMPL）。
-新平台请用上面的 `node src/server.mjs` 启动；旧入口与旧页面将在 I-15 统一归档。
-旧平台的完整说明在 docs/legacy-platform-readme.md。
+旧平台（8080 证据工作台等四个旧入口、旧页面、旧数据库）已于 I-15 统一归档至
+`archive/`（只读），主线不再引用；`npm start` 即新平台服务 `src/server.mjs`。
+旧平台的完整说明在 archive/docs/legacy-platform-readme.md。
