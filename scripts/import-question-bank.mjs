@@ -5,5 +5,5 @@ import { importQuestionBank } from '../src/question-bank.mjs';
 
 const path = process.argv[2] ?? 'data/homework.sqlite';
 const db = openDb(path);
-const { added, total } = importQuestionBank(db);
-console.log(`导入完成：新增 ${added} 道，题库共 ${total} 道（数据库 ${path}）`);
+const { added, total, backfilled } = importQuestionBank(db);
+console.log(`导入完成：新增 ${added} 道，题库共 ${total} 道（数据库 ${path}）${backfilled ? `，补填提示 ${backfilled} 道` : ''}`);

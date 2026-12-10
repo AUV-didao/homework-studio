@@ -202,6 +202,15 @@ export const MIGRATIONS = [
     );
     `,
   },
+  {
+    version: 3,
+    name: 'hint-field',
+    sql: `
+    ALTER TABLE draft_items ADD COLUMN hint TEXT NOT NULL DEFAULT '';
+    ALTER TABLE assignment_items ADD COLUMN hint TEXT NOT NULL DEFAULT '';
+    ALTER TABLE question_bank ADD COLUMN hint TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ];
 
 export function openDb(path) {
