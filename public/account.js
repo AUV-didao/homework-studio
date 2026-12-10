@@ -26,10 +26,34 @@ async function loadTeachers() {
   if (!box) return;
   const { teachers } = await hsApi('/api/teacher/accounts');
   box.innerHTML = teachers.length
-    ? `<table class="tbl"><thead><tr><th>教师</th><th>用户名</th><th>创建于</th></tr></thead><tbody>
-      ${teachers.map((t) => `<tr><td><strong>${hsEsc(t.display_name)}</strong></td><td>@${hsEsc(t.username)}</td><td class="muted">${hsEsc((t.created_at || '').slice(0, 10))}</td></tr>`).join('')}
+    ? `<table class="tbl"><thead><tr><th>教师</th><th>用户名</th><th>创建于</th><th>操作</th></tr></thead><tbody>
+      ${teachers.map((t) => `<tr><td><strong>${hsEsc(t.display_name)}</strong></td><td>@${hsEsc(t.username)}</td><td class="muted">${hsEsc((t.created_at || '').slice(0, 10))}</td><td><button class="secondary small" data-treset="${t.id}" data-name="${hsEsc(t.display_name)}">重置密码</button></td></tr>`).join('')}
       </tbody></table>`
     : '<p class="muted" style="margin:0">暂无教师账号</p>';
+  box.querySelectorAll('[data-treset]').forEach((btn) => {
+    btn.onclick = () => {
+      const area = $('teacherResetArea');
+      area.innerHTML = `<div class="field" style="margin-bottom:8px"><label>为 ${hsEsc(btn.dataset.name)} 设置新密码
+        <input id="teacherNewPass" type="text" placeholder="新密码（至少 4 位）" autocomplete="off"></label></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="danger-ghost small" id="confirmTeacherReset">确认重置（对方原会话将失效，需用新密码重登）</button>
+          <button class="ghost small" id="cancelTeacherReset">取消</button>
+          <span class="error" id="teacherResetErr"></span>
+        </div>`;
+      area.querySelector('#cancelTeacherReset').onclick = () => { area.innerHTML = ''; };
+      area.querySelector('#confirmTeacherReset').onclick = async () => {
+        const pw = area.querySelector('#teacherNewPass').value;
+        if (pw.length < 4) { area.querySelector('#teacherResetErr').textContent = '新密码至少 4 位'; return; }
+        try {
+          await hsApi(`/api/teacher/accounts/${btn.dataset.treset}/reset-password`, {
+            method: 'POST', body: JSON.stringify({ password: pw }),
+          });
+          area.innerHTML = '';
+          hsToast('密码已重置');
+        } catch (e) { area.querySelector('#teacherResetErr').textContent = e.message; }
+      };
+    };
+  });
 }
 
 $('createTeacherBtn').onclick = async () => {

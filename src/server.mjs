@@ -6,7 +6,8 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
 import * as C from './criteria.mjs';
-import { getQuotas, setQuotas, validateQuotas } from './config.mjs';
+import { getQuotas, setQuotas, validateQuotas, LOGIN_THROTTLE } from './config.mjs';
+import { createLoginThrottle } from './login-throttle.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
 import { assignmentExpired } from './assign.mjs';
 import { listQuestionBank } from './question-bank.mjs';
@@ -118,7 +119,7 @@ export function parseSlashCommand(content) {
   }
 }
 
-export function createAppServer({ db, uploadDir = 'data/uploads' }) {
+export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle = createLoginThrottle(LOGIN_THROTTLE) }) {
   const dispatcher = createDispatcher({
     db,
     handlers: [buildHandlers(), assignHandlers(), gradingHandlers(), checkHandlers()],
@@ -129,8 +130,17 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
     try {
       if (req.method === 'POST' && path === '/api/login') {
         const { username, password } = await readJson(req);
+        // 登录限流（I-37）：按「账号+来源」计连续失败，锁定期间连正确密码也拒
+        const throttleKey = `${String(username ?? '')}|${req.socket.remoteAddress ?? ''}`;
+        if (loginThrottle.check(throttleKey).locked) {
+          return sendJson(res, 429, { error: '登录失败次数过多，请稍后再试' });
+        }
         const user = A.verifyCredentials(db, username ?? '', password ?? '');
-        if (!user) return sendJson(res, 401, { error: '用户名或密码不正确' });
+        if (!user) {
+          loginThrottle.recordFailure(throttleKey);
+          return sendJson(res, 401, { error: '用户名或密码不正确' });
+        }
+        loginThrottle.recordSuccess(throttleKey);
         const token = A.createSession(db, user.id);
         return sendJson(res, 200, { token, user });
       }
@@ -331,6 +341,19 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             }
             throw e;
           }
+        }
+        const teacherResetMatch = /^\/api\/teacher\/accounts\/([\w-]+)\/reset-password$/.exec(path);
+        if (req.method === 'POST' && teacherResetMatch) {
+          // 密码找回最小路径（I-37）：无邮件通道，不做自助找回；已登录教师在账号管理里
+          // 重置其他教师的密码（学生走班级页重置，见 I-33），复用 resetPassword（改后会话全失效）
+          const target = db.prepare('SELECT id, role FROM users WHERE id = ?').get(teacherResetMatch[1]);
+          if (!target) return sendJson(res, 404, { error: '账号不存在' });
+          if (target.role !== 'teacher') return sendJson(res, 400, { error: '该账号不是教师，学生密码请在班级页重置' });
+          const body = await readJson(req);
+          const next = String(body.password ?? '');
+          if (next.length < 4) return sendJson(res, 400, { error: '新密码至少 4 位' });
+          A.resetPassword(db, target.id, next);
+          return sendJson(res, 200, { ok: true });
         }
         if (req.method === 'POST' && path === '/api/teacher/me/password') {
           const body = await readJson(req);
