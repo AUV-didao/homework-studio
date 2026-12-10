@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
 import * as C from './criteria.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
+import { listQuestionBank } from './question-bank.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
 import { ToolError, createDispatcher } from './tools/dispatch.mjs';
 import { buildHandlers } from './build.mjs';
@@ -184,6 +185,75 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             versions: C.listCriteriaVersions(db, unit),
             goals: C.listGoals(db, unit),
           });
+        }
+        // ---- 出题页接口（I-25）：题库、配额上下文、草稿全链，复用既有 dispatcher 动作 ----
+        if (req.method === 'GET' && path === '/api/teacher/question-bank') {
+          return sendJson(res, 200, {
+            questions: listQuestionBank(db, {
+              unit: url.searchParams.get('unit') || undefined,
+              difficulty: url.searchParams.get('difficulty') || undefined,
+              q: url.searchParams.get('q') || undefined,
+            }),
+            units: [...new Set(listQuestionBank(db).map((x) => x.unit))],
+          });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/build-context') {
+          const classId = url.searchParams.get('classId');
+          if (!classId || !A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const data = dispatcher.dispatch(user, 'homework_build', 'context', {
+            unit: url.searchParams.get('unit') ?? '',
+          }, { classId });
+          return sendJson(res, 200, data);
+        }
+        if (req.method === 'GET' && path === '/api/teacher/drafts') {
+          const classId = url.searchParams.get('classId');
+          if (!classId || !A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const drafts = db.prepare(
+            `SELECT d.*, (SELECT COUNT(*) FROM draft_items WHERE draft_id = d.id) AS item_count
+             FROM drafts d WHERE d.class_id = ? AND d.teacher_id = ? ORDER BY d.updated_at DESC`,
+          ).all(classId, user.id);
+          return sendJson(res, 200, { drafts });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/drafts') {
+          const body = await readJson(req);
+          if (!body.classId || !A.isClassTeacher(db, body.classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const data = dispatcher.dispatch(user, 'homework_build', 'save_draft', {
+            title: body.title, unit: body.unit ?? '', items: body.items ?? [],
+          }, { classId: body.classId });
+          return sendJson(res, 200, data);
+        }
+        const draftMatch = /^\/api\/teacher\/drafts\/([\w-]+)(?:\/(revise|publish))?$/.exec(path);
+        if (draftMatch) {
+          const [, draftId, action] = draftMatch;
+          const draft = db.prepare('SELECT * FROM drafts WHERE id = ?').get(draftId);
+          if (!draft) return sendJson(res, 404, { error: '草稿不存在' });
+          if (draft.teacher_id !== user.id) return sendJson(res, 403, { error: '无权访问他人草稿' });
+          if (req.method === 'GET' && !action) {
+            const items = db.prepare('SELECT * FROM draft_items WHERE draft_id = ? ORDER BY ordinal').all(draftId)
+              .map((it) => ({
+                ...it,
+                original_classification: JSON.parse(it.original_classification),
+                final_classification: JSON.parse(it.final_classification),
+              }));
+            return sendJson(res, 200, { draft, items });
+          }
+          if (req.method === 'POST' && action === 'revise') {
+            const body = await readJson(req);
+            const data = dispatcher.dispatch(user, 'homework_build', 'revise_classification', {
+              draftId, itemId: body.itemId, classification: body.classification ?? {},
+            }, { classId: draft.class_id });
+            return sendJson(res, 200, data);
+          }
+          if (req.method === 'POST' && action === 'publish') {
+            const data = dispatcher.dispatch(user, 'homework_assign', 'publish', { draftId }, { classId: draft.class_id });
+            return sendJson(res, 200, data);
+          }
         }
         // ---- 管理页接口（I-17）：全部复用既有数据层函数，只做 HTTP 适配与权限转译 ----
         if (req.method === 'GET' && path === '/api/teacher/me') {

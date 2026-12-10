@@ -32,6 +32,7 @@ function hsToast(msg) {
 const HS_NAV = [
   { block: '工作台', items: [
     { key: 'chat', href: '/teacher.html', icon: '💬', label: '会话' },
+    { key: 'compose', href: '/compose.html', icon: '🧩', label: '出题' },
     { key: 'dashboard', href: '/dashboard.html', icon: '📊', label: '检查批改看板' },
     { key: 'assignments', href: '/assignments.html', icon: '📚', label: '作业' },
   ] },
