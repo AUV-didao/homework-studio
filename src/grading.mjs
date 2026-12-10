@@ -4,6 +4,7 @@
 // 教师改判优先：已有教师更正的作答，迟到的自动判断不得覆盖。
 import { randomUUID } from 'node:crypto';
 import { ToolError } from './tools/dispatch.mjs';
+import { notify } from './notifications.mjs';
 
 const now = () => new Date().toISOString();
 export const AUTO_VERDICTS = ['correct', 'wrong', 'partial'];
@@ -60,6 +61,18 @@ function finishTask(db, answerId, error = null) {
     .run(error ? 'failed' : 'done', error, now(), answerId);
 }
 
+// 站内通知（I-36）：一份作答有了判断结果（自动判断落库、暂无法判断、
+// 教师手判都算批改完成），通知作答的学生本人；不落库的迟到判断不发。
+function notifyJudgmentDone(db, answer, assignment) {
+  const item = db.prepare('SELECT ordinal FROM assignment_items WHERE id = ?').get(answer.assignment_item_id);
+  notify(db, answer.student_id, {
+    type: 'judgment_done',
+    title: `批改完成：${assignment.title}`,
+    body: item ? `第 ${item.ordinal} 题已有批改结果，去看看反馈` : '已有批改结果，去看看反馈',
+    assignmentId: assignment.id,
+  });
+}
+
 function insertTeacherJudgment(db, { answerId, verdict, cause, criteriaVersionId }) {
   const jid = randomUUID();
   db.prepare(
@@ -74,7 +87,7 @@ function insertTeacherJudgment(db, { answerId, verdict, cause, criteriaVersionId
 function manualJudge(ctx, { answerId, verdict, cause = '' }) {
   const db = ctx.db;
   const answer = db.prepare(
-    `SELECT an.*, s.assignment_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
+    `SELECT an.*, s.assignment_id, s.student_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
   ).get(answerId);
   if (!answer) throw new ToolError('not_found', '作答不存在');
   const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(answer.assignment_id);
@@ -93,13 +106,14 @@ function manualJudge(ctx, { answerId, verdict, cause = '' }) {
     answerId, verdict, cause: String(cause), criteriaVersionId: assignment.criteria_version_id,
   });
   finishTask(db, answerId);
+  notifyJudgmentDone(db, answer, assignment);
   return { judgmentId: jid, verdict };
 }
 
 function recordJudgment(ctx, { answerId, verdict, evidenceQuote, cause = '' }) {
   const db = ctx.db;
   const answer = db.prepare(
-    `SELECT an.*, s.assignment_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
+    `SELECT an.*, s.assignment_id, s.student_id FROM answers an JOIN submissions s ON s.id = an.submission_id WHERE an.id = ?`,
   ).get(answerId);
   if (!answer) throw new ToolError('not_found', '作答不存在');
   const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(answer.assignment_id);
@@ -135,6 +149,7 @@ function recordJudgment(ctx, { answerId, verdict, evidenceQuote, cause = '' }) {
        VALUES (?, ?, 'auto', 'unjudgeable', ?, '', ?, ?)`,
     ).run(jid, answerId, `证据校验未通过：${problems.join('；')}`, assignment.criteria_version_id, now());
     finishTask(db, answerId);
+    notifyJudgmentDone(db, answer, assignment);
     return { recorded: false, unjudgeable: true, judgmentId: jid, reason: problems.join('；') };
   }
 
@@ -144,6 +159,7 @@ function recordJudgment(ctx, { answerId, verdict, evidenceQuote, cause = '' }) {
      VALUES (?, ?, 'auto', ?, ?, ?, ?, ?)`,
   ).run(jid, answerId, verdict, String(cause), evidenceQuote, assignment.criteria_version_id, now());
   finishTask(db, answerId);
+  notifyJudgmentDone(db, answer, assignment);
   return { recorded: true, judgmentId: jid };
 }
 

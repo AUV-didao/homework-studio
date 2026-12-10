@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { ToolError } from './tools/dispatch.mjs';
 import { isClassMember } from './accounts.mjs';
+import { notifyUsers } from './notifications.mjs';
 
 const now = () => new Date().toISOString();
 
@@ -94,6 +95,13 @@ function publish(ctx, { draftId, recipients, dueAt }) {
     db.exec('ROLLBACK');
     throw e;
   }
+  // 站内通知（I-36）：发布成功后通知每名收件学生，只发收件人。
+  notifyUsers(db, targets.map((x) => x.studentId), {
+    type: 'assignment_published',
+    title: `新作业：${draft.title}`,
+    body: draft.unit ? `单元：${draft.unit}，去完成吧` : '老师发布了新作业，去完成吧',
+    assignmentId: assignment.id,
+  });
   return { assignmentId: assignment.id, recipientCount: targets.length, itemCount: items.length, dueAt: due, frozenCriteriaVersionId: draft.criteria_version_id };
 }
 

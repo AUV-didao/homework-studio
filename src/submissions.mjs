@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { ToolError } from './tools/dispatch.mjs';
 import { assignmentExpired } from './assign.mjs';
+import { notify, notifyUsers } from './notifications.mjs';
 
 const now = () => new Date().toISOString();
 
@@ -63,6 +64,14 @@ export function submitAnswers(db, studentId, assignmentId, answersByItemId, { ki
     db.exec('ROLLBACK');
     throw e;
   }
+  // 站内通知（I-36）：提交落库并回执后，通知这份作业的教师。
+  const student = db.prepare('SELECT display_name FROM users WHERE id = ?').get(studentId);
+  notify(db, assignment.teacher_id, {
+    type: 'submission_received',
+    title: `新的提交：${assignment.title}`,
+    body: `${student?.display_name ?? '学生'}${kind === 'revision' ? '提交了订正' : '提交了作业'}`,
+    assignmentId,
+  });
   return { submissionId: submission.id, receivedAt: submission.receivedAt, queuedCount: queued };
 }
 
@@ -71,5 +80,17 @@ export function setRevisionOpen(db, teacherId, assignmentId, open) {
   if (!a) throw new ToolError('not_found', '作业不存在');
   if (a.teacher_id !== teacherId) throw new ToolError('forbidden', '无权操作他人作业');
   db.prepare('UPDATE assignments SET revision_open = ? WHERE id = ?').run(open ? 1 : 0, assignmentId);
+  // 站内通知（I-36）：只在「开放」这一事件上通知全体收件学生；关闭不发。
+  if (open) {
+    const recipients = db.prepare(
+      'SELECT student_id FROM assignment_recipients WHERE assignment_id = ?',
+    ).all(assignmentId);
+    notifyUsers(db, recipients.map((r) => r.student_id), {
+      type: 'revision_open',
+      title: `订正已开放：${a.title}`,
+      body: '老师开放了这份作业的订正，去看看要改的地方',
+      assignmentId,
+    });
+  }
   return { assignmentId, revisionOpen: !!open };
 }

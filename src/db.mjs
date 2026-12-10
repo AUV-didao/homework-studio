@@ -218,6 +218,23 @@ export const MIGRATIONS = [
     ALTER TABLE assignments ADD COLUMN due_at TEXT;
     `,
   },
+  {
+    version: 5,
+    name: 'notifications',
+    sql: `
+    CREATE TABLE notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      assignment_id TEXT,
+      created_at TEXT NOT NULL,
+      read_at TEXT
+    );
+    CREATE INDEX idx_notifications_user ON notifications(user_id, read_at);
+    `,
+  },
 ];
 
 export function openDb(path) {
