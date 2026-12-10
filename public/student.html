@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homework-studio · 学生端</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .stack { display: grid; gap: 12px; }
+  .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1 style="font-size:22px;margin:0">我的作业</h1>
+    <span id="who" class="muted"></span>
+  </header>
+
+  <section id="loginView" class="card">
+    <h2 style="margin-top:0;font-size:18px">学生登录</h2>
+    <label>用户名<input id="username" autocomplete="username"></label>
+    <label>密码<input id="password" type="password" autocomplete="current-password"></label>
+    <p id="loginError" class="error"></p>
+    <button id="loginBtn">登录</button>
+  </section>
+
+  <section id="listView" class="stack" hidden></section>
+
+  <section id="detailView" hidden>
+    <button class="secondary" id="backBtn">← 返回列表</button>
+    <div id="detailBody" style="margin-top:12px"></div>
+  </section>
+</main>
+<script src="/student.js"></script>
+</body>
+</html>
