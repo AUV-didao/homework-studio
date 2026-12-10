@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as A from './accounts.mjs';
 import * as C from './criteria.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
+import { assignmentExpired } from './assign.mjs';
 import { listQuestionBank } from './question-bank.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
 import { ToolError, createDispatcher } from './tools/dispatch.mjs';
@@ -40,14 +41,14 @@ function authUser(db, req) {
 
 function studentAssignments(db, studentId) {
   return db.prepare(
-    `SELECT a.id, a.title, a.unit, a.status, a.published_at, a.revision_open, r.variant_key
+    `SELECT a.id, a.title, a.unit, a.status, a.published_at, a.due_at, a.revision_open, r.variant_key
      FROM assignment_recipients r JOIN assignments a ON a.id = r.assignment_id
      WHERE r.student_id = ? ORDER BY a.published_at DESC`,
   ).all(studentId).map((a) => {
     const initial = db.prepare(
       "SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? AND kind = 'initial' LIMIT 1",
     ).get(a.id, studentId);
-    return { ...a, revision_open: !!a.revision_open, submitted: !!initial };
+    return { ...a, revision_open: !!a.revision_open, submitted: !!initial, dueAt: a.due_at ?? null, expired: assignmentExpired(a) };
   });
 }
 
@@ -74,6 +75,7 @@ function studentAssignmentDetail(db, studentId, assignmentId) {
     assignment: {
       id: assignment.id, title: assignment.title, unit: assignment.unit,
       status: assignment.status, revisionOpen: !!assignment.revision_open,
+      dueAt: assignment.due_at ?? null, expired: assignmentExpired(assignment),
     },
     variantKey: recipient.variant_key,
     support: JSON.parse(recipient.support),
@@ -251,7 +253,8 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             return sendJson(res, 200, data);
           }
           if (req.method === 'POST' && action === 'publish') {
-            const data = dispatcher.dispatch(user, 'homework_assign', 'publish', { draftId }, { classId: draft.class_id });
+            const body = await readJson(req);
+            const data = dispatcher.dispatch(user, 'homework_assign', 'publish', { draftId, dueAt: body.dueAt }, { classId: draft.class_id });
             return sendJson(res, 200, data);
           }
         }
@@ -321,9 +324,9 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             return sendJson(res, 403, { error: '无权访问该班级' });
           }
           const rows = db.prepare(
-            'SELECT id, title, unit, status, published_at, revision_open FROM assignments WHERE class_id = ? ORDER BY published_at DESC',
+            'SELECT id, title, unit, status, published_at, due_at, revision_open FROM assignments WHERE class_id = ? ORDER BY published_at DESC',
           ).all(classId);
-          return sendJson(res, 200, { assignments: rows });
+          return sendJson(res, 200, { assignments: rows.map((r) => ({ ...r, expired: assignmentExpired(r) })) });
         }
         const revMatch = /^\/api\/teacher\/assignments\/([\w-]+)\/revision$/.exec(path);
         if (req.method === 'POST' && revMatch) {

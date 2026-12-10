@@ -9,6 +9,18 @@ import { isClassMember } from './accounts.mjs';
 
 const now = () => new Date().toISOString();
 
+// 截止时间（I-29）：due_at 为空表示无截止；到时即过期。
+export function assignmentExpired(a, nowMs = Date.now()) {
+  return !!a?.due_at && Number.isFinite(Date.parse(a.due_at)) && Date.parse(a.due_at) <= nowMs;
+}
+
+export function parseDueAt(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const ms = Date.parse(String(value));
+  if (!Number.isFinite(ms)) throw new ToolError('invalid_params', '截止时间格式不正确');
+  return new Date(ms).toISOString();
+}
+
 function loadOwnedAssignment(db, actor, assignmentId) {
   const a = db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
   if (!a) throw new ToolError('not_found', '作业不存在');
@@ -16,12 +28,13 @@ function loadOwnedAssignment(db, actor, assignmentId) {
   return a;
 }
 
-function publish(ctx, { draftId, recipients }) {
+function publish(ctx, { draftId, recipients, dueAt }) {
   const db = ctx.db;
   const draft = db.prepare('SELECT * FROM drafts WHERE id = ?').get(draftId);
   if (!draft) throw new ToolError('not_found', '草稿不存在');
   if (draft.teacher_id !== ctx.actor.id) throw new ToolError('forbidden', '无权发布他人草稿');
   if (draft.status !== 'draft') throw new ToolError('invalid_state', '该草稿已发布，不可重复发布');
+  const due = parseDueAt(dueAt);
 
   const items = db.prepare('SELECT * FROM draft_items WHERE draft_id = ? ORDER BY ordinal').all(draftId);
   if (!items.length) throw new ToolError('invalid_state', '草稿没有题目');
@@ -55,10 +68,10 @@ function publish(ctx, { draftId, recipients }) {
   db.exec('BEGIN');
   try {
     db.prepare(
-      `INSERT INTO assignments (id, class_id, teacher_id, draft_id, title, unit, status, criteria_version_id, created_at, published_at)
-       VALUES (?,?,?,?,?,?, 'published', ?, ?, ?)`,
+      `INSERT INTO assignments (id, class_id, teacher_id, draft_id, title, unit, status, criteria_version_id, due_at, created_at, published_at)
+       VALUES (?,?,?,?,?,?, 'published', ?, ?, ?, ?)`,
     ).run(assignment.id, draft.class_id, draft.teacher_id, draft.id, draft.title, draft.unit,
-      draft.criteria_version_id, t, t);
+      draft.criteria_version_id, due, t, t);
     const insertItem = db.prepare(
       `INSERT INTO assignment_items (id, assignment_id, ordinal, variant_key, prompt, item_type, difficulty, exam_method, hint, goal_id, original_classification, final_classification)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -81,7 +94,7 @@ function publish(ctx, { draftId, recipients }) {
     db.exec('ROLLBACK');
     throw e;
   }
-  return { assignmentId: assignment.id, recipientCount: targets.length, itemCount: items.length, frozenCriteriaVersionId: draft.criteria_version_id };
+  return { assignmentId: assignment.id, recipientCount: targets.length, itemCount: items.length, dueAt: due, frozenCriteriaVersionId: draft.criteria_version_id };
 }
 
 function status(ctx, { assignmentId }) {
@@ -95,7 +108,7 @@ function status(ctx, { assignmentId }) {
     "SELECT DISTINCT student_id FROM submissions WHERE assignment_id = ? AND kind = 'initial'",
   ).all(assignmentId).map((r) => r.student_id));
   return {
-    assignmentId, status: a.status, title: a.title,
+    assignmentId, status: a.status, title: a.title, dueAt: a.due_at ?? null, expired: assignmentExpired(a),
     recipientCount: recipients.length,
     submittedCount: recipients.filter((r) => submitted.has(r.student_id)).length,
     pending: recipients.filter((r) => !submitted.has(r.student_id))

@@ -211,6 +211,13 @@ export const MIGRATIONS = [
     ALTER TABLE question_bank ADD COLUMN hint TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    version: 4,
+    name: 'due-date',
+    sql: `
+    ALTER TABLE assignments ADD COLUMN due_at TEXT;
+    `,
+  },
 ];
 
 export function openDb(path) {
