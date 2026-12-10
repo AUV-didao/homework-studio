@@ -326,3 +326,17 @@ body.drawer-open .drawer-veil { opacity: 1; pointer-events: auto; }
   .topbar .muted { display: none; }
   .page { padding: 20px 16px 56px; }
 }
+
+/* 出题：只收紧草稿，不改变相邻或独立的题库。 */
+#composeRoot .draft-pane { max-width: none; }
+#composeRoot .draft-pane > h1 { margin-bottom: 10px; }
+#composeRoot #editorCard, #composeRoot #detailCard { padding: 12px 14px; }
+#composeRoot #itemsBox > p, #composeRoot #draftList > p { margin: 0; }
+#composeRoot #saveMsg:empty { display: none; }
+#composeRoot #draftList .card { padding: 10px 12px; }
+#composeRoot #editorCard :is(input, select, textarea),
+#composeRoot #detailCard :is(input, select, textarea) { max-width: 100%; }
+@media (max-width: 600px) {
+  #composeRoot #countLine { order: -1; flex-basis: 100%; }
+  #composeRoot #countLine + span { display: none; }
+}
