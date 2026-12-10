@@ -1,5 +1,5 @@
 // 教师端共享壳（I-17）：侧栏导航、班级切换（OV 召回范围）、登录门、toast。
-// 各教师页只需放 <aside class="sidebar" id="sidebar"></aside> 并调用 hsInitShell(当前页)。
+// 教师页将 #gate 放在默认隐藏的 .shell 外，再调用 hsInitShell(当前页)。
 const hsToken = () => localStorage.getItem('hs_teacher_token') || '';
 const hsClassId = () => localStorage.getItem('hs_current_class') || '';
 const hsEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -68,10 +68,10 @@ function hsSidebarHtml(active, extraHtml = '') {
     <div class="sb-resizer" id="hsResizer" title="拖动改宽 · 双击折叠"></div>`;
 }
 
-// 未登录时在页面主体渲染登录卡（不再让用户面对一行红字死胡同）。
+// 未登录时只在独立容器中渲染登录卡。
 function hsRenderLogin(mount, onDone) {
   mount.innerHTML = `
-    <div class="login-wrap" style="min-height:60vh">
+    <div class="login-wrap">
       <div class="login-card">
         <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1></div>
         <div class="card">
@@ -101,6 +101,14 @@ function hsRenderLogin(mount, onDone) {
 }
 
 async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
+  if (!hsToken()) return { loggedIn: false, classes: [] };
+  let user, classes;
+  try {
+    [{ user }, { classes }] = await Promise.all([hsApi('/api/teacher/me'), hsApi('/api/teacher/classes')]);
+  } catch {
+    return { loggedIn: false, classes: [] };
+  }
+  const workspace = document.querySelector('.shell');
   // 恢复拖动改过的左栏宽度（I-20）。
   const savedW = parseInt(localStorage.getItem('hs_sidebar_width') || '', 10);
   if (savedW >= 200 && savedW <= 420) document.documentElement.style.setProperty('--sidebar-w', `${savedW}px`);
@@ -112,6 +120,7 @@ async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
     sb.innerHTML = hsSidebarHtml(active, extraHtml);
     sb.querySelectorAll('[data-href]').forEach((b) => { b.onclick = () => { location.href = b.dataset.href; }; });
     document.getElementById('hsLogout').onclick = async () => {
+      workspace.hidden = true;
       try { await hsApi('/api/logout', { method: 'POST' }); } catch { /* 忽略 */ }
       localStorage.removeItem('hs_teacher_token');
       location.href = '/teacher.html';
@@ -153,44 +162,40 @@ async function hsInitShell(active, { onClassChange, extraHtml = '' } = {}) {
       localStorage.setItem('hs_sidebar_collapsed', collapsed ? '1' : '0');
     };
   }
-  if (!hsToken()) return { loggedIn: false, classes: [] };
+  const nameEl = document.getElementById('hsUserName');
+  if (nameEl) nameEl.textContent = user.displayName || user.username;
+  const av = document.getElementById('hsAvatar');
+  if (av) av.textContent = (user.displayName || user.username || '师').slice(0, 1);
+  const meta = document.getElementById('hsUserMeta');
+  if (meta) meta.textContent = `@${user.username} · 教师`;
+  // 通知未读数（I-36）：挂到左栏「通知」入口上；取不到不挡壳。
   try {
-    const [{ user }, { classes }] = await Promise.all([hsApi('/api/teacher/me'), hsApi('/api/teacher/classes')]);
-    const nameEl = document.getElementById('hsUserName');
-    if (nameEl) nameEl.textContent = user.displayName || user.username;
-    const av = document.getElementById('hsAvatar');
-    if (av) av.textContent = (user.displayName || user.username || '师').slice(0, 1);
-    const meta = document.getElementById('hsUserMeta');
-    if (meta) meta.textContent = `@${user.username} · 教师`;
-    // 通知未读数（I-36）：挂到左栏「通知」入口上；取不到不挡壳。
-    try {
-      const { unreadCount } = await hsApi('/api/notifications');
-      if (unreadCount > 0) {
-        const navBtn = sb?.querySelector('[data-href="/notifications.html"]');
-        if (navBtn) {
-          const badge = document.createElement('span');
-          badge.className = 'notif-badge';
-          badge.textContent = String(unreadCount);
-          navBtn.appendChild(badge);
-        }
+    const { unreadCount } = await hsApi('/api/notifications');
+    if (unreadCount > 0) {
+      const navBtn = sb?.querySelector('[data-href="/notifications.html"]');
+      if (navBtn) {
+        const badge = document.createElement('span');
+        badge.className = 'notif-badge';
+        badge.textContent = String(unreadCount);
+        navBtn.appendChild(badge);
       }
-    } catch { /* 通知数取不到不挡壳 */ }
-    const sel = document.getElementById('hsClassSelect');
-    let current = hsClassId();
-    if (sel) {
-      sel.innerHTML = classes.map((c) => `<option value="${c.id}">${hsEsc(c.name)}</option>`).join('')
-        || '<option value="">（暂无班级）</option>';
-      if (!classes.some((c) => c.id === current)) current = classes[0]?.id || '';
-      sel.value = current;
-      if (current) localStorage.setItem('hs_current_class', current);
-      sel.onchange = () => {
-        localStorage.setItem('hs_current_class', sel.value);
-        if (onClassChange) onClassChange(sel.value);
-        else location.reload();
-      };
     }
-    return { loggedIn: true, user, classes, classId: current };
-  } catch {
-    return { loggedIn: false, classes: [] };
+  } catch { /* 通知数取不到不挡壳 */ }
+  const sel = document.getElementById('hsClassSelect');
+  let current = hsClassId();
+  if (sel) {
+    sel.innerHTML = classes.map((c) => `<option value="${c.id}">${hsEsc(c.name)}</option>`).join('')
+      || '<option value="">（暂无班级）</option>';
+    if (!classes.some((c) => c.id === current)) current = classes[0]?.id || '';
+    sel.value = current;
+    if (current) localStorage.setItem('hs_current_class', current);
+    sel.onchange = () => {
+      localStorage.setItem('hs_current_class', sel.value);
+      if (onClassChange) onClassChange(sel.value);
+      else location.reload();
+    };
   }
+  document.getElementById('gate').innerHTML = '';
+  workspace.hidden = false;
+  return { loggedIn: true, user, classes, classId: current };
 }

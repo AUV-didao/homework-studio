@@ -360,7 +360,9 @@ async function runPage(fx, spec) {
     ? { hs_teacher_token: fx.tokT, hs_current_class: fx.cls.id }
     : tokenKind === 'student'
       ? { hs_student_token: fx.tokS, hs_student_name: '学生甲' }
-      : {};
+      : tokenKind === 'invalidTeacher'
+        ? { hs_teacher_token: 'expired-session' }
+        : {};
   const sandbox = {
     console,
     document: doc,
@@ -411,6 +413,7 @@ test('S1 教师会话页启动：左栏＋命令补全＋会话视图就绪', as
         && $('sidebar').textContent.includes('出题') && $('hsUserName').textContent === '师一',
     });
     assert.equal($('gate').textContent.trim(), '');
+    assert.equal(doc.querySelector('.shell').hidden, false);
     assert.ok(doc.querySelectorAll('#quickChips button').length >= 3);
   } finally { fx.server.close(); }
 });
@@ -498,14 +501,21 @@ test('S8 学生端启动：登录态下作业列表就绪', async () => {
   } finally { fx.server.close(); }
 });
 
-test('S9 未登录教师页启动：登录卡渲染，不是一片空白', async () => {
+test('S9 未登录或会话失效时，教师入口只显示独立登录卡', async () => {
   const fx = await fixture();
   try {
-    const { $ } = await runPage(fx, {
-      page: 'teacher', scripts: TEACHER_SCRIPTS('teacher'), tokenKind: 'none',
-      ready: ({ $ }) => $('gate').textContent.includes('教师登录') && !!$('hsLoginBtn'),
-    });
-    assert.ok($('sidebar').textContent.includes('出题'), '未登录时左栏仍应渲染');
+    const pages = ['teacher', 'compose', 'dashboard', 'assignments', 'notifications', 'classes', 'criteria', 'quotas', 'account'];
+    const cases = [...pages.map((page) => [page, 'none']), ['teacher', 'invalidTeacher']];
+    await Promise.all(cases.map(async ([page, tokenKind]) => {
+      const { doc, $ } = await runPage(fx, {
+        page, scripts: TEACHER_SCRIPTS(page), tokenKind,
+        ready: ({ $ }) => $('gate').textContent.includes('教师登录') && !!$('hsLoginBtn'),
+      });
+      const workspace = doc.querySelector('.shell');
+      assert.equal(workspace.hidden, true, `${page}: 工作台、顶部栏和侧栏应整体隐藏`);
+      assert.equal(workspace.querySelector('#gate'), null, `${page}: 登录卡必须在工作台外`);
+      assert.equal($('sidebar').textContent.trim(), '', `${page}: 未登录不渲染侧栏`);
+    }));
   } finally { fx.server.close(); }
 });
 
