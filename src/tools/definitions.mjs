@@ -12,7 +12,7 @@ const A = (description) => ({ type: 'array', description });
 export const TOOL_DEFINITIONS = [
   {
     name: 'homework_check',
-    description: '检查批改：查看一份已发布作业的批改结果与全班讲评（错因分组、代表作答、优先核对）、单个学生的作答详情、教师改判、学情与掌握参考分；并承载批改管线（取待批作答、回写带逐字引文证据的自动判断）。教师问「批得怎么样 / 谁错在哪 / 某学生学得怎样」时调用。',
+    description: '检查批改：查看一份已发布作业的批改结果与全班讲评（错因分组、代表作答、优先核对）、单个学生的作答详情、教师改判与未判作答的教师手判、学情与掌握参考分；并承载批改管线（取待批作答、回写带逐字引文证据的自动判断）。教师问「批得怎么样 / 谁错在哪 / 某学生学得怎样」时调用。',
     actions: {
       ping: { description: '空动作：返回工具状态与可用动作列表，用于连通性检查。', params: {} },
       review_summary: {
@@ -34,6 +34,15 @@ export const TOOL_DEFINITIONS = [
         params: {
           answerId: S('作答 id'), verdict: S('结论：correct / wrong / partial'),
           reason: S('改判理由'),
+        },
+        required: ['answerId', 'verdict'],
+      },
+      manual_judge: {
+        description: '教师手判：对尚无判断的作答给首次判断（结论+错因说明），不写更正链；已有判断的作答请用 correct 改判。',
+        params: {
+          answerId: S('作答 id'),
+          verdict: S('结论：correct / wrong / partial / unjudgeable'),
+          cause: S('错因说明（结论非 correct 时必填，长度受限）'),
         },
         required: ['answerId', 'verdict'],
       },
