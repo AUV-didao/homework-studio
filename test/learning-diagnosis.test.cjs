@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {diagnose,fingerprint} = require('../learning-diagnosis.js');
+const {diagnose,fingerprint} = require('../src/vendor/learning-diagnosis.cjs');
 const units = {e:'方程',g:'几何'};
 const goals = {relation:{unit:'e',name:'列式',criterion:'使用全部等量条件'},check:{unit:'e',name:'检验',criterion:'代回',prerequisites:['relation']},parallel:{unit:'g',name:'判定',criterion:'写出角关系'}};
 const report = (evidence,scope='') => diagnose({goals,units,evidence,scope,patterns:{conditions:'完整使用条件'}});

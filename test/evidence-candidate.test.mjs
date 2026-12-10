@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import contract from '../homework-studio-直接上传/evidence-candidate.js';
+import contract from '../src/vendor/evidence-candidate.cjs';
 import { requestCandidate } from '../src/evidence-candidate.mjs';
 
 const input = {requestId:'a'.repeat(32),goalId:'relation',goal:'列等量关系',criterion:'总费用包含固定费用和按量收费',question:'固定费4元，每页2元，共20元，列式。',answer:'设 x 页。2x = 20。'};
