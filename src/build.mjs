@@ -89,6 +89,12 @@ function saveDraft(ctx, { title, unit = '', items, mode = 'by_goal', quotas: quo
   if (errors.length) {
     throw new ToolError('invalid_draft', `草稿校验未通过：${errors.join('；')}`);
   }
+  // goalId 校验（I-41）：不存在的目标在落库前拦下，返回 400 参数错误而非外键 500
+  items.forEach((it, i) => {
+    if (it.goalId === undefined || it.goalId === null) return;
+    const exists = ctx.db.prepare('SELECT 1 FROM goals WHERE id = ?').get(it.goalId);
+    if (!exists) throw new ToolError('invalid_params', `第 ${i + 1} 题的目标不存在`);
+  });
   const criteria = unit ? getCurrentCriteria(ctx.db, unit) : null;
   const draft = { id: randomUUID(), status: 'draft' };
   const t = now();
