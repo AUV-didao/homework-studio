@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配额配置 · 分层作业</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">配额配置</span>
+    </div>
+    <div id="gate"></div>
+    <div class="page" id="wrap" hidden>
+      <div class="page-head">
+        <div><h1>配额配置</h1></div>
+      </div>
+      <div id="quotaRoot"></div>
+    </div>
+  </div>
+</div>
+<script src="/shell.js"></script>
+<script src="/quotas.js"></script>
+</body>
+</html>

@@ -509,6 +509,19 @@ test('S9 未登录教师页启动：登录卡渲染，不是一片空白', async
   } finally { fx.server.close(); }
 });
 
+test('S11 配额页启动：共享壳＋当前配额表单就绪', async () => {
+  const fx = await fixture();
+  try {
+    const { doc, $ } = await runPage(fx, {
+      page: 'quotas', scripts: TEACHER_SCRIPTS('quotas'),
+      ready: ({ doc, $ }) => $('totalIn').value === '8' && $('diffBase').value === '4'
+        && $('sidebar').textContent.includes('配额配置'),
+    });
+    assert.ok($('saveBtn'), '配额页应有保存入口');
+    assert.ok($('minIn') && $('maxIn') && $('diffMid') && $('diffHard'), '配额页应有上下限与三档难度输入');
+  } finally { fx.server.close(); }
+});
+
 test('S10 冒烟网自证：把出题页的 hsInitShell 换成不存在的 hsMount，同一流程必须报红', async () => {
   const fx = await fixture();
   try {
