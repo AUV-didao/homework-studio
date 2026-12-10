@@ -3,6 +3,7 @@
 // 导入幂等：按归一化题面去重，重复导入不产生副本；已入库且提示为空的
 // 题目，导入时会按内置提示补填（I-28），已有提示不被覆盖。
 import { randomUUID } from 'node:crypto';
+import { ToolError } from './tools/dispatch.mjs';
 
 const now = () => new Date().toISOString();
 const normPrompt = (p) => String(p ?? '').trim().replace(/\s+/g, ' ');
@@ -85,14 +86,74 @@ export function importQuestionBank(db, items = QUESTION_BANK_SEED) {
   return { added, total: existing.size, backfilled };
 }
 
+// ---- 界面管理（I-31）：教师在出题页增改删题库题目 ----
+// 去重口径与导入一致：按归一化题面判重，重复题面不允许第二条。
+// 删除只删题库行；已发布作业的题目是快照（assignment_items），不受影响。
+function validateQuestion(q) {
+  const clean = {
+    unit: String(q?.unit ?? '').trim(),
+    prompt: String(q?.prompt ?? '').trim(),
+    itemType: String(q?.itemType ?? '').trim(),
+    difficulty: String(q?.difficulty ?? '').trim(),
+    examMethod: String(q?.examMethod ?? '').trim() || null,
+    hint: String(q?.hint ?? '').trim(),
+  };
+  if (!clean.prompt) throw new ToolError('invalid_params', '题面不能为空');
+  if (!clean.itemType) throw new ToolError('invalid_params', '题型不能为空');
+  if (!clean.difficulty) throw new ToolError('invalid_params', '难度不能为空');
+  if (clean.difficulty === '困难' && !clean.examMethod) {
+    throw new ToolError('invalid_params', '困难题须带考法类别');
+  }
+  return clean;
+}
+
+function assertPromptUnique(db, prompt, excludeId = null) {
+  const key = normPrompt(prompt);
+  const rows = db.prepare('SELECT id, prompt FROM question_bank').all();
+  const dup = rows.find((r) => r.id !== excludeId && normPrompt(r.prompt) === key);
+  if (dup) throw new ToolError('invalid_params', '题库已有相同题面');
+}
+
+function rowToQuestion(r) {
+  return {
+    id: r.id, unit: r.unit, prompt: r.prompt,
+    itemType: r.item_type, difficulty: r.difficulty, examMethod: r.exam_method,
+    hint: r.hint ?? '',
+  };
+}
+
+export function createQuestion(db, q) {
+  const clean = validateQuestion(q);
+  assertPromptUnique(db, clean.prompt);
+  const id = randomUUID();
+  db.prepare(
+    'INSERT INTO question_bank (id, unit, prompt, item_type, difficulty, exam_method, hint, created_at) VALUES (?,?,?,?,?,?,?,?)',
+  ).run(id, clean.unit, clean.prompt, clean.itemType, clean.difficulty, clean.examMethod, clean.hint, now());
+  return rowToQuestion(db.prepare('SELECT * FROM question_bank WHERE id = ?').get(id));
+}
+
+export function updateQuestion(db, id, q) {
+  const row = db.prepare('SELECT * FROM question_bank WHERE id = ?').get(id);
+  if (!row) throw new ToolError('not_found', '题目不存在');
+  const clean = validateQuestion(q);
+  assertPromptUnique(db, clean.prompt, id);
+  db.prepare(
+    'UPDATE question_bank SET unit = ?, prompt = ?, item_type = ?, difficulty = ?, exam_method = ?, hint = ? WHERE id = ?',
+  ).run(clean.unit, clean.prompt, clean.itemType, clean.difficulty, clean.examMethod, clean.hint, id);
+  return rowToQuestion(db.prepare('SELECT * FROM question_bank WHERE id = ?').get(id));
+}
+
+export function deleteQuestion(db, id) {
+  const row = db.prepare('SELECT id FROM question_bank WHERE id = ?').get(id);
+  if (!row) throw new ToolError('not_found', '题目不存在');
+  db.prepare('DELETE FROM question_bank WHERE id = ?').run(id);
+  return { deleted: id };
+}
+
 export function listQuestionBank(db, { unit, difficulty, q } = {}) {
   let rows = db.prepare('SELECT * FROM question_bank ORDER BY unit, difficulty, prompt').all();
   if (unit) rows = rows.filter((r) => r.unit === unit);
   if (difficulty) rows = rows.filter((r) => r.difficulty === difficulty);
   if (q) rows = rows.filter((r) => r.prompt.includes(q));
-  return rows.map((r) => ({
-    id: r.id, unit: r.unit, prompt: r.prompt,
-    itemType: r.item_type, difficulty: r.difficulty, examMethod: r.exam_method,
-    hint: r.hint ?? '',
-  }));
+  return rows.map(rowToQuestion);
 }

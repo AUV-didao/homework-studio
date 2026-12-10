@@ -10,7 +10,7 @@ import { getQuotas, setQuotas, validateQuotas, LOGIN_THROTTLE } from './config.m
 import { createLoginThrottle } from './login-throttle.mjs';
 import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.mjs';
 import { assignmentExpired } from './assign.mjs';
-import { listQuestionBank } from './question-bank.mjs';
+import { listQuestionBank, createQuestion, updateQuestion, deleteQuestion } from './question-bank.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
 import { ToolError, createDispatcher } from './tools/dispatch.mjs';
 import { buildHandlers } from './build.mjs';
@@ -223,6 +223,20 @@ export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle 
             }),
             units: [...new Set(listQuestionBank(db).map((x) => x.unit))],
           });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/question-bank') {
+          // 题库界面管理（I-31）：新增题目，校验与去重在数据层（与导入同口径）
+          const body = await readJson(req);
+          return sendJson(res, 200, { question: createQuestion(db, body) });
+        }
+        const bankMatch = /^\/api\/teacher\/question-bank\/([\w-]+)$/.exec(path);
+        if (bankMatch && req.method === 'PUT') {
+          const body = await readJson(req);
+          return sendJson(res, 200, { question: updateQuestion(db, bankMatch[1], body) });
+        }
+        if (bankMatch && req.method === 'DELETE') {
+          // 只删题库行；已发布作业的题目快照不受影响
+          return sendJson(res, 200, deleteQuestion(db, bankMatch[1]));
         }
         if (req.method === 'GET' && path === '/api/teacher/build-context') {
           const classId = url.searchParams.get('classId');
