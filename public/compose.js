@@ -13,6 +13,8 @@ let bankQuestions = [];
 let bankPage = 0;
 let bankRequest = 0;
 let bankEditing = null;
+let composeView = 'bank';
+const composeScroll = { bank: 0, draft: 0 };
 
 const sel = (options, value) => options.map((o) =>
   `<option value="${hsEsc(o)}" ${o === value ? 'selected' : ''}>${hsEsc(o)}</option>`).join('');
@@ -34,9 +36,11 @@ function itemRow(it, i) {
 }
 
 function renderItems() {
-  $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目。<a href="#bankPanel">前往题库选题</a>，或手编一题。</p>';
+  $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目。<button class="ghost small" id="draftPick">前往题库选题</button>或手编一题。</p>';
+  if ($('draftPick')) $('draftPick').onclick = () => switchCompose('bank');
   const min = quotas?.minItems ?? 8;
   $('countLine').textContent = `已选 ${items.length} 题（下限 ${min} 题）`;
+  $('composeCount').textContent = items.length;
   updateBankSelection();
   $('itemsBox').querySelectorAll('.qrow').forEach((row) => {
     const i = Number(row.dataset.i);
@@ -111,7 +115,7 @@ function renderBank() {
     const id = hsEsc(q.id);
     const tone = { 基础: 'blue', 中等: 'amber', 困难: 'violet' }[q.difficulty] || '';
     return `<article class="bank-item" data-bank-id="${id}">
-      <div class="bank-unit">${hsEsc(q.unit)}</div>
+      <div class="bank-card-head"><span class="bank-unit">${hsEsc(q.unit)}</span><span class="bank-added"></span></div>
       <p class="bank-prompt">${hsEsc(q.prompt)}</p>
       <div class="bank-tags">
         <span class="chip plain">${hsEsc(q.itemType)}</span><span class="chip plain ${tone}">${hsEsc(q.difficulty)}</span>
@@ -123,7 +127,6 @@ function renderBank() {
           <button class="ghost small" data-edit="${id}">编辑</button>
           <button class="danger-ghost small" data-delbank="${id}">删除</button>
         </details>
-        <span class="bank-added" role="status"></span>
         <button class="bank-add small" data-add="${id}">＋ 加入作业</button>
       </div>
     </article>`;
@@ -139,9 +142,11 @@ function renderBank() {
         examMethod: q.examMethod || '', hint: q.hint || '', variantKey: 'base', goalId: '',
       });
       renderItems();
+      const count = items.filter((item) => item.bankId === q.id).length;
+      $('bankSelectionStatus').textContent = `这道题已加入 ${count} 次，草稿共 ${items.length} 题。`;
     };
   });
-  // 题库管理（I-31）：编辑回填下方表单；删除两步确认（与草稿删除同式）
+  // 编辑回填顶部表单；删除沿用两步确认。
   $('bankList').querySelectorAll('[data-edit]').forEach((b) => {
     b.onclick = () => fillBankForm(questions.find((x) => x.id === b.dataset.edit));
   });
@@ -261,11 +266,24 @@ async function openDraft(id) {
   });
 }
 
+function switchCompose(view) {
+  if (composeView !== view) {
+    composeScroll[composeView] = window.scrollY;
+    composeView = view;
+  }
+  const bank = view === 'bank';
+  $('bankPanel').hidden = !bank;
+  $('draftPane').hidden = bank;
+  $('showBank').setAttribute('aria-pressed', String(bank));
+  $('showDraft').setAttribute('aria-pressed', String(!bank));
+  $(bank ? 'showBank' : 'showDraft').focus({ preventScroll: true });
+  window.scrollTo({ top: composeScroll[view], behavior: 'instant' });
+}
+
 function renderCompose() {
-  $('composeRoot').innerHTML = `<div class="cols">
-      <div>
+  $('composeRoot').innerHTML = `<section id="draftPane" class="draft-pane" aria-labelledby="draftHeading" hidden>
+      <h1 id="draftHeading">作业草稿</h1>
         <div class="card" id="editorCard">
-          <h2 style="font-size:18px">作业草稿</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <input id="titleIn" placeholder="作业标题" style="flex:2;min-width:180px">
             <input id="unitIn" placeholder="单元（如 函数与极限）" style="flex:1;min-width:140px">
@@ -291,23 +309,29 @@ function renderCompose() {
           </div>
         </div>
         <div class="card" style="margin-top:14px">
-          <h3 style="margin-top:0;font-size:16px">草稿</h3>
+          <h2 style="font-size:16px">历史草稿</h2>
           <div id="draftList"></div>
         </div>
-      </div>
-      <section class="card bank-panel" id="bankPanel" aria-labelledby="bankTitle" tabindex="-1">
+      </section>
+      <section class="bank-panel" id="bankPanel" aria-labelledby="bankTitle">
         <header class="bank-head">
           <div class="bank-heading">
-            <div><h2 id="bankTitle">题库</h2><p class="muted">选题加入当前作业草稿</p></div>
+            <div><h1 id="bankTitle">题库</h1><p class="muted">从题库选题，加入当前作业草稿。</p></div>
             <button class="secondary small" id="bankNew">＋ 新增题目</button>
           </div>
-          <input type="search" id="bankQ" class="bank-search" aria-label="搜索题面" placeholder="搜索题面关键词">
-          <div class="bank-filters">
-            <select id="bankUnit" aria-label="单元"><option value="">全部单元</option></select>
-            <select id="bankDiff" aria-label="难度"><option value="">全部难度</option>${sel(DIFFS)}</select>
+          <div class="bank-toolbar">
+            <input type="search" id="bankQ" class="bank-search" aria-label="搜索题面" placeholder="搜索题面关键词">
+            <div class="bank-filters">
+              <select id="bankUnit" aria-label="单元"><option value="">全部单元</option></select>
+              <select id="bankDiff" aria-label="难度"><option value="">全部难度</option>${sel(DIFFS)}</select>
+            </div>
+          </div>
+          <div class="bank-result-bar">
+            <span class="muted" id="bankCount" role="status"></span>
+            <button class="ghost small" id="bankReset" hidden>清除筛选</button>
           </div>
         </header>
-        <div class="bank-form" id="bankForm" aria-labelledby="bankFormTitle" hidden>
+        <div class="card bank-form" id="bankForm" aria-labelledby="bankFormTitle" hidden>
           <h3 id="bankFormTitle">新增题目</h3>
           <input id="bankFUnit" aria-label="题目单元" placeholder="单元（如 函数与极限）">
           <textarea id="bankFPrompt" aria-label="题面" placeholder="题面"></textarea>
@@ -325,14 +349,14 @@ function renderCompose() {
         </div>
         <div class="bank-list" id="bankList" tabindex="0" role="region" aria-label="题库结果"><p class="bank-empty">正在加载题库…</p></div>
         <footer class="bank-footer">
-          <span class="muted" id="bankCount" role="status"></span>
-          <button class="ghost small" id="bankReset" hidden>清除筛选</button>
           <nav class="bank-pages" id="bankPages" aria-label="题库分页" hidden>
             <button class="secondary small" id="bankPrev">上一页</button><span class="muted bank-page-label" id="bankPageLabel"></span><button class="secondary small" id="bankNext">下一页</button>
           </nav>
         </footer>
       </section>
-    </div>`;
+      <div id="bankSelectionStatus" class="compose-sr-only" role="status"></div>`;
+    $('showBank').onclick = () => switchCompose('bank');
+    $('showDraft').onclick = () => switchCompose('draft');
     $('bankNew').onclick = () => {
       if (!$('bankForm').hidden && !bankEditing) { $('bankFPrompt').focus(); return; }
       clearBankForm();
@@ -412,7 +436,7 @@ function renderCompose() {
       bankPage += delta;
       renderBank();
       $('bankList').focus({ preventScroll: true });
-      if (matchMedia('(max-width: 1050px)').matches) $('bankPanel').scrollIntoView({ block: 'start' });
+      $('bankList').scrollIntoView({ block: 'start' });
     };
     $('bankPrev').onclick = () => turnPage(-1);
     $('bankNext').onclick = () => turnPage(1);
@@ -429,6 +453,7 @@ async function boot() {
   classId = shell.classId || classId;
   $('wrap').hidden = false;
   renderCompose();
+  $('composeSwitch').hidden = false;
 }
 
 boot();
