@@ -7,6 +7,7 @@ const TYPE_TEXT = {
   submission_received: '新的提交',
   judgment_done: '批改完成',
   revision_open: '订正开放',
+  judgment_corrected: '教师改判',
 };
 
 function render({ notifications, unreadCount }) {

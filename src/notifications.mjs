@@ -1,6 +1,6 @@
 // 站内通知（I-36）：只做站内，不做邮件/推送。通知由既有动作路径在
 // 落库成功后顺手写入（publish / submitAnswers / record_judgment /
-// manual_judge / setRevisionOpen），不另起事件系统；读取与标已读
+// manual_judge / setRevisionOpen / correct），不另起事件系统；读取与标已读
 // 一律按 user_id 收口，他人的通知不可见、不可代标。
 import { randomUUID } from 'node:crypto';
 
@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   'submission_received', // 学生提交 → 教师
   'judgment_done', // 批改完成 → 学生
   'revision_open', // 订正开放 → 学生
+  'judgment_corrected', // 教师改判（I-40）→ 学生
 ];
 
 export function notify(db, userId, { type, title, body = '', assignmentId = null }) {
