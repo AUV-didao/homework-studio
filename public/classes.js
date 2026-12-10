@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 let classes = [];
 let selectedId = hsClassId();
+let detailRequest = 0;
 
 async function boot() {
   const shell = await hsInitShell('classes', { onClassChange: (id) => { selectedId = id; renderList(); openDetail(id); } });
@@ -72,9 +73,13 @@ async function openDetail(classId) {
   const cls = classes.find((c) => c.id === classId);
   const box = $('detail');
   if (!cls) return;
-  box.innerHTML = '<div class="card"><span class="muted">加载中…</span></div>';
+  const request = ++detailRequest;
+  if (!box.querySelector('.card')) box.innerHTML = '<div class="card"><span class="muted">加载中…</span></div>';
+  box.setAttribute('aria-busy', 'true');
+  box.inert = true;
   try {
     const { students } = await hsApi(`/api/teacher/classes/${classId}/students`);
+    if (request !== detailRequest) return;
     const rows = students.map((s) => `
       <tr><td><strong>${hsEsc(s.display_name)}</strong><div class="faint">@${hsEsc(s.username)}</div></td>
       <td><button class="secondary small" data-reset="${s.id}" data-name="${hsEsc(s.display_name)}">重置密码</button></td></tr>`).join('');
@@ -149,14 +154,21 @@ async function openDetail(classId) {
         const { created } = await hsApi(`/api/teacher/classes/${classId}/students/import`, {
           method: 'POST', body: JSON.stringify({ students: parsed }),
         });
+        if (request !== detailRequest) return;
         box.querySelector('#importText').value = '';
         hsToast(`已导入 ${created.length} 名学生`);
         openDetail(classId);
       } catch (e) { msg.textContent = `导入失败：${e.message}`; }
     };
-    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (e) {
-    box.innerHTML = `<div class="card"><span class="error">${hsEsc(e.message)}</span></div>`;
+    if (request === detailRequest) {
+      box.innerHTML = `<div class="card"><span class="error">${hsEsc(e.message)}</span></div>`;
+    }
+  } finally {
+    if (request === detailRequest) {
+      box.inert = false;
+      box.removeAttribute('aria-busy');
+    }
   }
 }
 

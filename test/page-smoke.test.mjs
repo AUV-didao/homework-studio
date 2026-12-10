@@ -345,7 +345,7 @@ function captureBoot(code) {
 // fetch 走真服务端。ready 为启动完成的标志；超时或启动期出现
 // 未捕获错误都算冒烟失败，并把当时的页面文本贴进报错里。
 async function runPage(fx, spec) {
-  const { page, scripts, tokenKind = 'teacher', search = '', ready, mutate } = spec;
+  const { page, scripts, tokenKind = 'teacher', search = '', ready, mutate, request = fetch } = spec;
   const html = await fetchText(fx.base, `/${page}.html`);
   const sources = [];
   for (const src of scripts) {
@@ -370,7 +370,7 @@ async function runPage(fx, spec) {
     URL, URLSearchParams,
     __smokeErrors: [],
     btoa: (s) => Buffer.from(String(s), 'binary').toString('base64'),
-    fetch: (url, opts) => fetch(typeof url === 'string' && url.startsWith('/') ? fx.base + url : url, opts),
+    fetch: (url, opts) => request(typeof url === 'string' && url.startsWith('/') ? fx.base + url : url, opts),
     addEventListener() {},
     removeEventListener() {},
   };
@@ -462,6 +462,42 @@ test('S5 班级页启动：新建卡＋班级行＋学生详情就绪', async ()
     });
     assert.ok($('detail').textContent.includes('一班'));
   } finally { fx.server.close(); }
+});
+
+test('班级页切换：保留详情直到就绪，丢弃过期名单', async () => {
+  const fx = await fixture();
+  let release;
+  const delay = new Promise((resolve) => { release = resolve; });
+  try {
+    const teacher = fx.db.prepare('SELECT id FROM users WHERE username = ?').get('t1');
+    const slow = A.createClass(fx.db, teacher.id, '慢班');
+    const fast = A.createClass(fx.db, teacher.id, '快班');
+    let slowResponse;
+    const { $ } = await runPage(fx, {
+      page: 'classes', scripts: TEACHER_SCRIPTS('classes'),
+      ready: ({ $ }) => $('detail').textContent.includes('学生甲'),
+      request: (url, opts) => {
+        const response = fetch(url, opts);
+        if (!url.endsWith(`/classes/${slow.id}/students`)) return response;
+        slowResponse = delay.then(() => response);
+        return slowResponse;
+      },
+    });
+    const select = $('hsClassSelect');
+    select.value = slow.id;
+    select.onchange();
+    assert.match($('detail').textContent, /学生甲/);
+    assert.equal($('detail').getAttribute('aria-busy'), 'true');
+    select.value = fast.id;
+    select.onchange();
+    for (let i = 0; i < 100 && $('detail').getAttribute('aria-busy'); i++) await sleep(25);
+    assert.match($('detail').textContent, /快班/);
+    release();
+    await slowResponse;
+    await sleep(100);
+    assert.match($('detail').textContent, /快班/);
+    assert.equal($('detail').getAttribute('aria-busy'), null);
+  } finally { release(); fx.server.close(); }
 });
 
 test('S6 判据页启动：带单元参数时当前版本＋时间线就绪', async () => {
