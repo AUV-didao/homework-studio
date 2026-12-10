@@ -29,6 +29,7 @@ async function boot() {
   const { commands } = await api('/api/teacher/commands');
   $('cmdList').innerHTML = commands.map((c) => `<option value="${esc(c.command)} ">${esc(c.description)}</option>`).join('');
   await ensureConversation();
+  await loadHistory();
 }
 
 
@@ -42,6 +43,25 @@ async function ensureConversation() {
     body: JSON.stringify({ classId: currentClassId || null, title: '会话' }),
   });
   conversationId = conversation.id;
+}
+
+// 历史回显（I-22）：用户消息与工具结果卡按落库原样重现；客户端临时气泡不落库、不回显。
+async function loadHistory() {
+  if (!conversationId) return;
+  try {
+    const { messages } = await api(`/api/conversations/${conversationId}/messages`);
+    for (const m of messages) {
+      if (m.role === 'user') {
+        if (m.content) addMsg('user', m.content);
+        for (const a of m.attachments || []) addMsg('user', `📎 附件：${a.name}（${a.size} 字节，已随会话保存）`);
+      } else if (m.role === 'tool') {
+        try {
+          const t = JSON.parse(m.content);
+          addToolResult(TOOL_LABEL[t.tool] || t.tool, t.result);
+        } catch { /* 损坏的历史工具消息跳过 */ }
+      }
+    }
+  } catch { /* 历史加载失败不挡当前会话 */ }
 }
 
 function addMsg(cls, text) {
