@@ -13,7 +13,7 @@ let bankQuestions = [];
 let bankPage = 0;
 let bankRequest = 0;
 let bankEditing = null;
-let composeView = 'bank';
+let composeView = 'draft';
 const composeScroll = { bank: 0, draft: 0 };
 
 const sel = (options, value) => options.map((o) =>
@@ -36,8 +36,7 @@ function itemRow(it, i) {
 }
 
 function renderItems() {
-  $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目。<button class="ghost small" id="draftPick">前往题库选题</button>或手编一题。</p>';
-  if ($('draftPick')) $('draftPick').onclick = () => switchCompose('bank');
+  $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目。</p>';
   const min = quotas?.minItems ?? 8;
   $('countLine').textContent = `已选 ${items.length} 题（下限 ${min} 题）`;
   $('composeCount').textContent = items.length;
@@ -281,8 +280,8 @@ function switchCompose(view) {
 }
 
 function renderCompose() {
-  $('composeRoot').innerHTML = `<section id="draftPane" class="draft-pane" aria-labelledby="draftHeading" hidden>
-      <h1 id="draftHeading">作业草稿</h1>
+  $('composeRoot').innerHTML = `<section id="draftPane" class="draft-pane" aria-labelledby="draftHeading">
+      <h1 id="draftHeading">出题</h1>
         <div class="card" id="editorCard">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <input id="titleIn" placeholder="作业标题" style="flex:2;min-width:180px">
@@ -290,6 +289,7 @@ function renderCompose() {
           </div>
           <div id="itemsBox" style="margin-top:12px"></div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <button class="secondary" id="draftPick">从题库选题</button>
             <button class="secondary" id="addBlank">＋ 手编一题</button>
             <span class="muted" id="countLine"></span>
             <span style="flex:1"></span>
@@ -313,7 +313,7 @@ function renderCompose() {
           <div id="draftList"></div>
         </div>
       </section>
-      <section class="bank-panel" id="bankPanel" aria-labelledby="bankTitle">
+      <section class="bank-panel" id="bankPanel" aria-labelledby="bankTitle" hidden>
         <header class="bank-head">
           <div class="bank-heading">
             <div><h1 id="bankTitle">题库</h1><p class="muted">从题库选题，加入当前作业草稿。</p></div>
@@ -357,6 +357,7 @@ function renderCompose() {
       <div id="bankSelectionStatus" class="compose-sr-only" role="status"></div>`;
     $('showBank').onclick = () => switchCompose('bank');
     $('showDraft').onclick = () => switchCompose('draft');
+    $('draftPick').onclick = () => switchCompose('bank');
     $('bankNew').onclick = () => {
       if (!$('bankForm').hidden && !bankEditing) { $('bankFPrompt').focus(); return; }
       clearBankForm();

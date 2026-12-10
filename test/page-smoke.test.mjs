@@ -362,6 +362,7 @@ async function runPage(fx, spec) {
       ? { hs_student_token: fx.tokS, hs_student_name: '学生甲' }
       : {};
   const sandbox = {
+    scrollY: 0, scrollTo() {},
     console,
     document: doc,
     localStorage: makeStorage(initial),
@@ -415,10 +416,10 @@ test('S1 教师会话页启动：左栏＋命令补全＋会话视图就绪', as
   } finally { fx.server.close(); }
 });
 
-test('S2 出题页启动：共享壳＋题库 33 道＋草稿区就绪（C5 白屏的真启动版）', async () => {
+test('S2 出题页启动：先显示作业编辑区，题库按需进入', async () => {
   const fx = await fixture();
   try {
-    const { doc, $ } = await runPage(fx, {
+    const { $ } = await runPage(fx, {
       page: 'compose', scripts: TEACHER_SCRIPTS('compose'),
       ready: ({ doc, $ }) => $('composeRoot').textContent.includes('题库')
         && doc.querySelectorAll('.bank-item').length >= 10
@@ -426,6 +427,12 @@ test('S2 出题页启动：共享壳＋题库 33 道＋草稿区就绪（C5 白�
     });
     assert.ok($('addBlank'), '出题页应有手编入口');
     assert.ok($('draftList'), '出题页应有草稿区');
+    assert.equal($('draftPane').hidden, false, '默认显示作业编辑区');
+    assert.equal($('bankPanel').hidden, true, '题库不应占据出题首屏');
+    $('draftPick').onclick();
+    assert.equal($('bankPanel').hidden, false, '从草稿可进入题库');
+    $('showDraft').onclick();
+    assert.equal($('draftPane').hidden, false, '可返回作业编辑区');
   } finally { fx.server.close(); }
 });
 
