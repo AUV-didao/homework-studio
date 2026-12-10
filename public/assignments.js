@@ -73,6 +73,10 @@ async function openDetail(a) {
           <a href="/dashboard.html">在看板里讲评 →</a>
         </div>
         <div class="muted">发布于 ${hsEsc(a.published_at || '')}</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <span class="chip ${a.revision_open ? 'blue' : ''} plain">订正${a.revision_open ? '开放中' : '未开放'}</span>
+          <button class="secondary" id="revToggle">${a.revision_open ? '关闭订正' : '开放订正'}</button>
+        </div>
         <div class="bar" style="margin:14px 0 6px"><div style="width:${pct}%"></div></div>
         <div class="muted">已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）· 优先核对 ${summary.priorityReview.length} 份</div>
       </div>
@@ -85,6 +89,16 @@ async function openDetail(a) {
         <h3 style="font-size:16px">收件人（${submissions.length}）</h3>
         <table class="tbl"><thead><tr><th>学生</th><th>状态</th></tr></thead><tbody>${subsHtml}</tbody></table>
       </div>`;
+    $('revToggle').onclick = async () => {
+      try {
+        const out = await hsApi(`/api/teacher/assignments/${a.id}/revision`, {
+          method: 'POST', body: JSON.stringify({ open: !a.revision_open }),
+        });
+        a.revision_open = out.revisionOpen ? 1 : 0;
+        hsToast(out.revisionOpen ? '订正已开放' : '订正已关闭');
+        openDetail(a);
+      } catch (e) { hsToast(`操作失败：${e.message}`); }
+    };
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (e) {
     box.innerHTML = `<div class="card"><span class="error">${hsEsc(e.message)}</span></div>`;
