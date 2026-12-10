@@ -95,7 +95,7 @@ async function loadConversations() {
     btn.onclick = () => { conversationId = c.id; loadConversations(); };
     list.appendChild(btn);
   }
-  if (!conversations.length) list.innerHTML = '<div class="faint" style="padding:2px 10px">暂无会话，点「新会话」开始</div>';
+  if (!conversations.length) list.innerHTML = '<div class="faint" style="padding:2px 10px">暂无会话</div>';
 }
 
 function addMsg(cls, text) {

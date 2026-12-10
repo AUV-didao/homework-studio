@@ -86,7 +86,7 @@ async function openDetail(classId) {
           <span style="flex:1"></span>
           <button class="secondary small" id="setCurrentBtn">设为当前班级</button>
         </div>
-        <div class="muted">当前班级 = 左栏的召回范围；切换班级只改召回范围，不分区会话列表。</div>
+        
       </div>
       <div class="card" style="margin-bottom:14px">
         <h3 style="font-size:16px">学生名单</h3>
@@ -96,7 +96,7 @@ async function openDetail(classId) {
       </div>
       <div class="card">
         <h3 style="font-size:16px">批量导入学生</h3>
-        <p class="muted" style="margin-top:0">每行一位学生，格式：<code>姓名 用户名 密码</code>（空格分隔）。用户名全站唯一，已存在的用户名会让整批导入失败，请先核对。</p>
+        <p class="muted" style="margin-top:0">每行一位学生：<code>姓名 用户名 密码</code>（空格分隔）</p>
         <div class="field"><label>学生清单<textarea id="importText" rows="5" placeholder="张三 zhangsan 123456&#10;李四 lisi 123456"></textarea></label></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button id="importBtn">导入</button>

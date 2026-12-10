@@ -14,7 +14,7 @@
     <div class="topbar">
       <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
       <span class="title">教师会话</span>
-      <span class="muted">与 Vika 对话布置、检查、再设计作业</span>
+      
       <span style="flex:1"></span>
       <span class="chip blue plain">/check 检查批改</span>
       <span class="chip violet plain">/build 构建分层</span>
@@ -24,7 +24,7 @@
     <section id="loginView">
       <div class="login-wrap" style="min-height:70vh">
         <div class="login-card">
-          <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1><div class="muted">分层作业设计工作台</div></div>
+          <div class="brand-c"><div class="logo">分</div><h1>教师登录</h1></div>
           <div class="card">
             <div class="field"><label>用户名<input id="username" autocomplete="username"></label></div>
             <div class="field"><label>密码<input id="password" type="password" autocomplete="current-password"></label></div>
@@ -42,7 +42,7 @@
           <div class="welcome" id="welcome">
             <div class="logo">分</div>
             <h2>从一次作业开始</h2>
-            <p>把原卷、作答或想法发给我，或用斜杠命令直接调用工具：<br>检查批改、构建分层作业、分发——都在这条会话里完成。</p>
+            
           </div>
         </div>
         <div class="quick-chips" id="quickChips">
@@ -58,7 +58,6 @@
           <datalist id="cmdList"></datalist>
           <button id="sendBtn">发送</button>
         </div>
-        <div class="faint" style="text-align:center;margin-top:8px">斜杠命令确定性调用工具；自然语言由 Vika 理解执行。附件会随会话交给 Vika 与工具。</div>
         <div class="faint" id="sendStatus" style="text-align:center;margin-top:4px" aria-live="polite"></div>
       </div>
     </section>
