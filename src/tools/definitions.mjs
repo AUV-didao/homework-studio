@@ -102,6 +102,11 @@ export const TOOL_DEFINITIONS = [
         },
         required: ['draftId', 'itemId', 'classification'],
       },
+      delete_draft: {
+        description: '教师删除自己的未发布草稿；已发布草稿不可删。',
+        params: { draftId: S('草稿 id') },
+        required: ['draftId'],
+      },
     },
   },
   {

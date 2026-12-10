@@ -91,9 +91,24 @@ async function loadDrafts() {
         <div><strong>${hsEsc(d.title)}</strong> <span class="muted">${hsEsc(d.unit || '')} · ${d.item_count} 题</span></div>
         <span class="chip ${d.status === 'draft' ? 'amber' : 'blue'} plain">${d.status === 'draft' ? '草稿' : '已发布'}</span>
       </div>
-      ${d.status === 'draft' ? `<div style="margin-top:8px"><button class="secondary" data-open="${d.id}">打开</button></div>` : ''}
+      ${d.status === 'draft' ? `<div style="margin-top:8px"><button class="secondary" data-open="${d.id}">打开</button> <button class="secondary" data-del="${d.id}">删除</button></div>` : ''}
     </div>`).join('') || '<p class="muted">暂无草稿。</p>';
   $('draftList').querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => openDraft(b.dataset.open); });
+  // 草稿删除（I-32）：两步确认（首击改文案，再击执行），已发布草稿无删除入口
+  $('draftList').querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.dataset.armed !== '1') {
+        b.dataset.armed = '1';
+        b.textContent = '确认删除？';
+        return;
+      }
+      try {
+        await hsApi(`/api/teacher/drafts/${b.dataset.del}`, { method: 'DELETE' });
+        hsToast('草稿已删除');
+        loadDrafts();
+      } catch (e) { hsToast(`删除失败：${e.message}`); }
+    };
+  });
 }
 
 async function openDraft(id) {

@@ -280,6 +280,11 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             const data = dispatcher.dispatch(user, 'homework_assign', 'publish', { draftId, dueAt: body.dueAt }, { classId: draft.class_id });
             return sendJson(res, 200, data);
           }
+          if (req.method === 'DELETE' && !action) {
+            // 草稿删除（I-32）：归属校验已在上方（他人草稿 403），数据层再验状态
+            const data = dispatcher.dispatch(user, 'homework_build', 'delete_draft', { draftId }, { classId: draft.class_id });
+            return sendJson(res, 200, data);
+          }
         }
         // ---- 管理页接口（I-17）：全部复用既有数据层函数，只做 HTTP 适配与权限转译 ----
         if (req.method === 'GET' && path === '/api/teacher/me') {
