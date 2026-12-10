@@ -34,6 +34,19 @@
         </div>
       </div>
       <div class="card" style="margin-top:14px">
+        <h3 style="font-size:16px">教师账号</h3>
+        <div id="teacherList"><span class="muted">加载中…</span></div>
+        <h4 style="font-size:14px;margin:16px 0 8px">新建教师账号</h4>
+        <div class="cols-2" style="align-items:start">
+          <div class="field"><label>用户名<input id="newTeacherUsername" autocomplete="off" placeholder="例如：wanglaoshi"></label></div>
+          <div class="field"><label>显示名<input id="newTeacherName" autocomplete="off" placeholder="例如：王老师"></label></div>
+        </div>
+        <div class="field"><label>初始密码<input id="newTeacherPass" type="text" autocomplete="off" placeholder="至少 4 位，新教师首次登录后可在本页修改"></label></div>
+        <button id="createTeacherBtn">创建教师账号</button>
+        <p class="error" id="createTeacherErr"></p>
+        <p class="muted" id="createTeacherOk"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
         <h3 style="font-size:16px">退出登录</h3>
         
         <button class="secondary" id="logoutBtn2">退出登录</button>

@@ -292,6 +292,32 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             user: { id: user.id, username: user.username, displayName: user.display_name, role: user.role },
           });
         }
+        if (req.method === 'GET' && path === '/api/teacher/accounts') {
+          // 教师账号管理（I-34）：列表只回公开字段，不带 password_hash
+          return sendJson(res, 200, { teachers: A.listTeachers(db) });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/accounts') {
+          // 新建教师账号（I-34）：复用 createUser 与 users.username 唯一约束，重名转译为 400
+          const body = await readJson(req);
+          const username = String(body.username ?? '').trim();
+          const displayName = String(body.displayName ?? '').trim();
+          const password = String(body.password ?? '');
+          if (!username || !displayName || !password) {
+            return sendJson(res, 400, { error: '用户名、显示名与初始密码必填' });
+          }
+          if (password.length < 4) return sendJson(res, 400, { error: '初始密码至少 4 位' });
+          try {
+            const created = A.createUser(db, { role: 'teacher', username, displayName, password });
+            return sendJson(res, 200, {
+              user: { id: created.id, username: created.username, displayName: created.display_name },
+            });
+          } catch (e) {
+            if (/UNIQUE constraint failed/.test(String(e?.message ?? e))) {
+              return sendJson(res, 400, { error: '用户名已被占用' });
+            }
+            throw e;
+          }
+        }
         if (req.method === 'POST' && path === '/api/teacher/me/password') {
           const body = await readJson(req);
           const ok = A.verifyCredentials(db, user.username, String(body.currentPassword ?? ''));

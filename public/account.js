@@ -18,7 +18,41 @@ async function boot() {
       <tr><td><strong>登录有效期</strong></td><td>7 天（到期或改密码后需重新登录）</td></tr>
       <tr><td><strong>权限</strong></td><td>仅可操作自己创建的班级与学生；看不到其他教师的班级</td></tr>
     </tbody></table>`;
+  await loadTeachers();
 }
+
+async function loadTeachers() {
+  const box = $('teacherList');
+  if (!box) return;
+  const { teachers } = await hsApi('/api/teacher/accounts');
+  box.innerHTML = teachers.length
+    ? `<table class="tbl"><thead><tr><th>教师</th><th>用户名</th><th>创建于</th></tr></thead><tbody>
+      ${teachers.map((t) => `<tr><td><strong>${hsEsc(t.display_name)}</strong></td><td>@${hsEsc(t.username)}</td><td class="muted">${hsEsc((t.created_at || '').slice(0, 10))}</td></tr>`).join('')}
+      </tbody></table>`
+    : '<p class="muted" style="margin:0">暂无教师账号</p>';
+}
+
+$('createTeacherBtn').onclick = async () => {
+  const err = $('createTeacherErr');
+  const ok = $('createTeacherOk');
+  err.textContent = '';
+  ok.textContent = '';
+  const username = $('newTeacherUsername').value.trim();
+  const displayName = $('newTeacherName').value.trim();
+  const password = $('newTeacherPass').value;
+  if (!username || !displayName || !password) { err.textContent = '请把用户名、显示名和初始密码都填上'; return; }
+  if (password.length < 4) { err.textContent = '初始密码至少 4 位'; return; }
+  try {
+    const { user } = await hsApi('/api/teacher/accounts', {
+      method: 'POST', body: JSON.stringify({ username, displayName, password }),
+    });
+    ok.textContent = `已创建教师账号 ${user.displayName}（@${user.username}），对方可用初始密码登录。`;
+    $('newTeacherUsername').value = '';
+    $('newTeacherName').value = '';
+    $('newTeacherPass').value = '';
+    await loadTeachers();
+  } catch (e) { err.textContent = e.message; }
+};
 
 $('changeBtn').onclick = async () => {
   const err = $('changeErr');
