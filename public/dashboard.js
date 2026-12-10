@@ -159,7 +159,7 @@ async function openStudent(studentId) {
   const name = nameByStudent.get(studentId) || '学生';
   $('drawerName').textContent = name;
   $('drawerAvatar').textContent = name.slice(0, 1);
-  $('drawerMeta').textContent = '本作业作答与判断（含教师更正链）';
+  $('drawerMeta').textContent = '';
   $('drawerBody').innerHTML = '<span class="muted">加载中…</span>';
   document.body.classList.add('drawer-open');
   try {
@@ -189,6 +189,34 @@ async function openStudent(studentId) {
             + (last.corrections?.length ? `<div class="faint" style="margin-top:4px">更正链：${last.corrections.map((c) => `${hsEsc(VERDICT_TEXT[c.verdict] ?? c.verdict)}（${hsEsc(c.reason || '无说明')}）`).join(' → ')}</div>` : '');
         } else meta.innerHTML = '<span class="muted">待批改</span>';
         card.appendChild(meta);
+        if (last.answerId) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
+          const sel = document.createElement('select');
+          sel.innerHTML = '<option value="correct">正确</option><option value="partial">部分正确</option><option value="wrong">错误</option><option value="unjudgeable">暂无法判断</option>';
+          sel.value = last.judgment?.verdict || 'correct';
+          const inp = document.createElement('input');
+          inp.placeholder = '改判原因';
+          inp.style.flex = '1';
+          inp.style.minWidth = '120px';
+          const btn = document.createElement('button');
+          btn.className = 'secondary';
+          btn.textContent = '改判';
+          btn.onclick = async () => {
+            btn.disabled = true;
+            try {
+              await hsApi('/api/teacher/correct', {
+                method: 'POST',
+                body: JSON.stringify({ answerId: last.answerId, verdict: sel.value, reason: inp.value.trim() }),
+              });
+              hsToast('已改判');
+              await load(currentAssignment);
+              openStudent(studentId);
+            } catch (e) { hsToast(`改判失败：${e.message}`); btn.disabled = false; }
+          };
+          row.append(sel, inp, btn);
+          card.appendChild(row);
+        }
         body.appendChild(card);
         continue;
       }

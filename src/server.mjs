@@ -274,6 +274,23 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
           }, { classId: url.searchParams.get('classId') });
           return sendJson(res, 200, detail);
         }
+        if (req.method === 'POST' && path === '/api/teacher/correct') {
+          // 看板改判入口（I-23）：复用 homework_check/correct，归属校验在数据层（作业归属教师）
+          const body = await readJson(req);
+          const { answerId, verdict, reason = '' } = body;
+          if (!answerId || !['correct', 'partial', 'wrong', 'unjudgeable'].includes(verdict)) {
+            return sendJson(res, 400, { error: '须给出 answerId 与合法 verdict' });
+          }
+          const row = db.prepare(
+            `SELECT a.class_id FROM answers an
+             JOIN submissions s ON s.id = an.submission_id
+             JOIN assignments a ON a.id = s.assignment_id WHERE an.id = ?`,
+          ).get(answerId);
+          if (!row) return sendJson(res, 404, { error: '作答不存在' });
+          const out = dispatcher.dispatch(user, 'homework_check', 'correct',
+            { answerId, verdict, reason }, { classId: row.class_id });
+          return sendJson(res, 200, out);
+        }
         if (req.method === 'POST' && path === '/api/conversations') {
           const body = await readJson(req);
           const classId = body.classId ?? null;
