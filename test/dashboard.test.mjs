@@ -93,6 +93,8 @@ test('D3 看板页静态结构与教师页入口', async () => {
     assert.ok(page.includes(marker), `缺 ${marker}`);
   }
   const teacher = await (await fetch(`${fx.base}/teacher.html`)).text();
-  assert.ok(teacher.includes('dashboard'));
+  assert.ok(teacher.includes('shell.js'), '教师页应引用共享壳');
+  const shell = await (await fetch(`${fx.base}/shell.js`)).text();
+  assert.ok(shell.includes('/dashboard.html'), '共享壳导航应含看板入口');
   fx.server.close();
 });

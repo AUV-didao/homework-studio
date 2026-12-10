@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homework-studio · 账号</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-col">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
+      <span class="title">账号</span>
+      <span class="muted">当前登录的教师账号与密码</span>
+    </div>
+    <div id="gate"></div>
+    <div class="page" id="wrap" hidden>
+      <div class="page-head">
+        <div><h1>账号</h1><div class="muted">教师账号由系统管理员创建；学生账号在班级管理里批量导入</div></div>
+      </div>
+      <div class="cols-2" style="align-items:start">
+        <div class="card" id="infoCard"><span class="muted">加载中…</span></div>
+        <div class="card">
+          <h3 style="font-size:16px">修改密码</h3>
+          <p class="muted" style="margin-top:0">改完后所有已登录会话都会失效，需要用新密码重新登录。</p>
+          <div class="field"><label>当前密码<input id="curPass" type="password" autocomplete="current-password"></label></div>
+          <div class="field"><label>新密码<input id="newPass" type="password" autocomplete="new-password"></label></div>
+          <div class="field"><label>再输一次新密码<input id="newPass2" type="password" autocomplete="new-password"></label></div>
+          <button id="changeBtn">修改密码</button>
+          <p class="error" id="changeErr"></p>
+          <p class="muted" id="changeOk"></p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="font-size:16px">退出登录</h3>
+        <p class="muted" style="margin-top:0">退出后本机的登录令牌作废，下次打开需要重新登录。</p>
+        <button class="secondary" id="logoutBtn2">退出登录</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/shell.js"></script>
+<script src="/account.js"></script>
+</body>
+</html>

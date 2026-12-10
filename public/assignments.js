@@ -1,0 +1,94 @@
+// 作业页（I-17 新增）：已发布作业列表 + 详情（题目快照、逐题统计、收件人状态）。
+// 数据来自 /api/teacher/assignments 与看板同一数据层，不另算口径。
+const $ = (id) => document.getElementById(id);
+let classId = hsClassId();
+let selectedId = null;
+
+async function boot() {
+  const shell = await hsInitShell('assignments', { onClassChange: (id) => { classId = id; selectedId = null; load(); } });
+  if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
+  $('gate').innerHTML = '';
+  classId = shell.classId || classId;
+  $('wrap').hidden = false;
+  await load();
+}
+
+async function load() {
+  const list = $('list');
+  if (!classId) {
+    $('classLine').textContent = '暂无班级';
+    list.innerHTML = '<div class="empty"><div class="big">还没有班级</div>先去班级管理创建班级。<div class="act"><a class="btn" href="/classes.html">去班级管理</a></div></div>';
+    return;
+  }
+  const { classes } = await hsApi('/api/teacher/classes');
+  const cls = classes.find((c) => c.id === classId);
+  $('classLine').textContent = cls ? `当前班级：${cls.name}（切换班级在左栏）` : '';
+  const { assignments } = await hsApi(`/api/teacher/assignments?classId=${classId}`);
+  if (!assignments.length) {
+    list.innerHTML = '<div class="empty"><div class="big">还没有已发布的作业</div>在会话里用 /build 出题、/assign 发布。<div class="act"><a class="btn" href="/teacher.html">去会话出题</a></div></div>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const a of assignments) {
+    const row = document.createElement('div');
+    row.className = 'row-item';
+    if (a.id === selectedId) row.style.borderColor = 'var(--accent)';
+    row.innerHTML = `
+      <div class="avatar ${a.status === 'published' ? '' : 'amber'}">作</div>
+      <div class="grow"><div class="title"></div>
+      <div class="muted">${hsEsc(a.unit || '未分单元')} · 发布于 ${hsEsc((a.published_at || '').slice(0, 10))}</div></div>
+      <span class="chip ${a.status === 'published' ? 'blue' : 'amber'}">${a.status === 'published' ? '已发布' : hsEsc(a.status)}</span>`;
+    row.querySelector('.title').textContent = a.title;
+    row.onclick = () => openDetail(a);
+    list.appendChild(row);
+  }
+  if (selectedId) {
+    const a = assignments.find((x) => x.id === selectedId);
+    if (a) openDetail(a);
+  }
+}
+
+async function openDetail(a) {
+  selectedId = a.id;
+  document.querySelectorAll('#list .row-item').forEach((r) => { r.style.borderColor = ''; });
+  const box = $('detail');
+  box.innerHTML = '<div class="card"><span class="muted">加载中…</span></div>';
+  try {
+    const data = await hsApi(`/api/teacher/dashboard?classId=${classId}&assignmentId=${a.id}`);
+    const { summary, submissions } = data;
+    const pct = summary.recipientCount ? Math.round((summary.submittedCount / summary.recipientCount) * 100) : 0;
+    const itemsHtml = summary.items.map((it) => `
+      <tr><td class="num">${it.ordinal}</td><td>${hsEsc(it.prompt)}</td>
+      <td class="num">${it.answeredCount}</td><td class="num">${it.blank}</td>
+      <td class="num">${it.pending}</td><td class="num">${it.unjudgeable}</td></tr>`).join('');
+    const subsHtml = submissions.map((s) => `
+      <tr><td><strong>${hsEsc(s.displayName)}</strong></td>
+      <td>${s.status === 'not_submitted' ? '<span class="chip amber">未交</span>' : '<span class="chip blue">已交</span>'}</td></tr>`).join('');
+    box.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+          <h2 style="font-size:20px">${hsEsc(a.title)}</h2>
+          <span class="chip blue plain">${hsEsc(a.unit || '')}</span>
+          <span style="flex:1"></span>
+          <a href="/dashboard.html">在看板里讲评 →</a>
+        </div>
+        <div class="muted">发布于 ${hsEsc(a.published_at || '')} · 题目与判据版本在发布时已冻结，后续改题库不影响本作业</div>
+        <div class="bar" style="margin:14px 0 6px"><div style="width:${pct}%"></div></div>
+        <div class="muted">已交 ${summary.submittedCount} / 应交 ${summary.recipientCount}（${pct}%）· 优先核对 ${summary.priorityReview.length} 份</div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="font-size:16px">题目快照与逐题情况</h3>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>题面</th><th>作答</th><th>空白</th><th>待判断</th><th>暂无法判断</th></tr></thead>
+        <tbody>${itemsHtml || '<tr><td colspan="6" class="muted">无题目</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:16px">收件人（${submissions.length}）</h3>
+        <table class="tbl"><thead><tr><th>学生</th><th>状态</th></tr></thead><tbody>${subsHtml}</tbody></table>
+      </div>`;
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } catch (e) {
+    box.innerHTML = `<div class="card"><span class="error">${hsEsc(e.message)}</span></div>`;
+  }
+}
+
+boot();

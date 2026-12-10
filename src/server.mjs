@@ -185,6 +185,66 @@ export function createAppServer({ db, uploadDir = 'data/uploads' }) {
             goals: C.listGoals(db, unit),
           });
         }
+        // ---- 管理页接口（I-17）：全部复用既有数据层函数，只做 HTTP 适配与权限转译 ----
+        if (req.method === 'GET' && path === '/api/teacher/me') {
+          return sendJson(res, 200, {
+            user: { id: user.id, username: user.username, displayName: user.display_name, role: user.role },
+          });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/me/password') {
+          const body = await readJson(req);
+          const ok = A.verifyCredentials(db, user.username, String(body.currentPassword ?? ''));
+          if (!ok) return sendJson(res, 400, { error: '当前密码不正确' });
+          const next = String(body.newPassword ?? '');
+          if (next.length < 4) return sendJson(res, 400, { error: '新密码至少 4 位' });
+          A.resetPassword(db, user.id, next);
+          return sendJson(res, 200, { ok: true, relogin: true });
+        }
+        const classStudentsMatch = /^\/api\/teacher\/classes\/([\w-]+)\/students$/.exec(path);
+        if (req.method === 'GET' && classStudentsMatch) {
+          if (!A.isClassTeacher(db, classStudentsMatch[1], user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          return sendJson(res, 200, { students: A.listClassStudents(db, user.id, classStudentsMatch[1]) });
+        }
+        const importMatch = /^\/api\/teacher\/classes\/([\w-]+)\/students\/import$/.exec(path);
+        if (req.method === 'POST' && importMatch) {
+          if (!A.isClassTeacher(db, importMatch[1], user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const body = await readJson(req);
+          const created = A.importStudents(db, user.id, importMatch[1], body.students ?? []);
+          return sendJson(res, 200, { created: created.map((u) => ({ id: u.id, username: u.username, displayName: u.displayName })) });
+        }
+        const resetMatch = /^\/api\/teacher\/students\/([\w-]+)\/reset-password$/.exec(path);
+        if (req.method === 'POST' && resetMatch) {
+          const owned = db.prepare(
+            `SELECT 1 FROM class_members m JOIN classes c ON c.id = m.class_id
+             WHERE m.user_id = ? AND c.teacher_id = ? LIMIT 1`,
+          ).get(resetMatch[1], user.id);
+          if (!owned) return sendJson(res, 403, { error: '该学生不在你负责的班级中' });
+          const body = await readJson(req);
+          A.resetPassword(db, resetMatch[1], String(body.password ?? ''));
+          return sendJson(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/criteria') {
+          const body = await readJson(req);
+          if (!String(body.unit ?? '').trim()) return sendJson(res, 400, { error: '须给出单元名' });
+          const saved = C.saveCriteria(db, {
+            scopeKey: String(body.unit ?? ''), content: body.content ?? {}, createdBy: user.id,
+          });
+          return sendJson(res, 200, { criteria: saved });
+        }
+        if (req.method === 'POST' && path === '/api/teacher/goals') {
+          const body = await readJson(req);
+          if (!String(body.unit ?? '').trim()) return sendJson(res, 400, { error: '须给出单元名' });
+          if (!String(body.name ?? '').trim()) return sendJson(res, 400, { error: '须给出目标名称' });
+          const goal = C.createGoal(db, {
+            unit: String(body.unit ?? ''), name: String(body.name ?? ''),
+            kind: body.kind === 'observation' ? 'observation' : 'unit_target',
+          });
+          return sendJson(res, 200, { goal });
+        }
         if (req.method === 'GET' && path === '/api/teacher/assignments') {
           const classId = url.searchParams.get('classId');
           if (!classId || !A.isClassTeacher(db, classId, user.id)) {
