@@ -15,7 +15,7 @@ function fixture() {
   const cls = A.createClass(db, t.id, '一班');
   const [s1] = A.importStudents(db, t.id, cls.id, [{ username: 's1', displayName: '学生甲', password: 'pw' }]);
   C.saveCriteria(db, { scopeKey: '一元一次方程', content: { rules: ['列式完整'] }, createdBy: t.id });
-  const d = createDispatcher({ db, handlers: { ...buildHandlers(), ...assignHandlers(), ...gradingHandlers() } });
+  const d = createDispatcher({ db, handlers: [buildHandlers(), assignHandlers(), gradingHandlers()] });
   const ctx = { classId: cls.id };
   const items = Array.from({ length: 8 }, (_, i) => ({ prompt: `题 ${i + 1}`, itemType: '解答', difficulty: '基础' }));
   const draft = d.dispatch(t, 'homework_build', 'save_draft', { title: '练习', unit: '一元一次方程', items }, ctx);

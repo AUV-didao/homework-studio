@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../src/db.mjs';
+import * as A from '../src/accounts.mjs';
+import * as C from '../src/criteria.mjs';
+import { createDispatcher } from '../src/tools/dispatch.mjs';
+import { buildHandlers } from '../src/build.mjs';
+import { assignHandlers } from '../src/assign.mjs';
+import { gradingHandlers } from '../src/grading.mjs';
+import { checkHandlers } from '../src/check.mjs';
+import { submitAnswers, setRevisionOpen } from '../src/submissions.mjs';
+import { learningForStudent } from '../src/learning.mjs';
+
+function fixture() {
+  const db = openDb(':memory:');
+  const t = A.createUser(db, { role: 'teacher', username: 't', displayName: '师', password: 'pw' });
+  const cls = A.createClass(db, t.id, '一班');
+  const students = A.importStudents(db, t.id, cls.id, [
+    { username: 's1', displayName: '学生甲', password: 'pw' },
+    { username: 's2', displayName: '学生乙', password: 'pw' },
+  ]);
+  C.saveCriteria(db, { scopeKey: '一元一次方程', content: { rules: ['列式完整'] }, createdBy: t.id });
+  const goal = C.createGoal(db, { unit: '一元一次方程', name: '列式', kind: 'observation' });
+  const d = createDispatcher({
+    db,
+    handlers: [buildHandlers(), assignHandlers(), gradingHandlers(), checkHandlers()],
+  });
+  const ctx = { classId: cls.id };
+  const publish = (title) => {
+    const items = Array.from({ length: 8 }, (_, i) => ({
+      prompt: `${title}题 ${i + 1}`, itemType: '解答', difficulty: '基础', goalId: goal.id,
+    }));
+    const draft = d.dispatch(t, 'homework_build', 'save_draft', { title, unit: '一元一次方程', items }, ctx);
+    return d.dispatch(t, 'homework_assign', 'publish', { draftId: draft.draftId }, ctx);
+  };
+  return { db, t, cls, students, d, ctx, goal, publish };
+}
+
+// 学生交一份：第一题按给定文本作答，其余留空；再走管线按给定结论批改第一题
+function submitAndGrade(fx, pub, student, text, verdict, cause = '') {
+  const { db, t, d, ctx } = fx;
+  const paper = db.prepare('SELECT * FROM assignment_items WHERE assignment_id = ? ORDER BY ordinal').all(pub.assignmentId);
+  submitAnswers(db, student.id, pub.assignmentId, { [paper[0].id]: text });
+  const { tasks } = d.dispatch(t, 'homework_check', 'fetch_pending', {}, ctx);
+  const task = tasks.find((x) => x.assignmentId === pub.assignmentId);
+  if (task && verdict) {
+    d.dispatch(t, 'homework_check', 'record_judgment', {
+      answerId: task.answerId, verdict,
+      evidenceQuote: text.slice(0, 4), cause,
+    }, ctx);
+  }
+  return paper;
+}
+
+test('K1 讲评：同错因成组给代表原答，暂无法判断进优先核对', () => {
+  const fx = fixture();
+  const pub = fx.publish('首练');
+  submitAndGrade(fx, pub, fx.students[0], '把备用金算进预算了，列式 3x+5=50', 'wrong', '把备用金算进采购预算');
+  submitAndGrade(fx, pub, fx.students[1], '备用金也算进去了，3x+5=50', 'wrong', '把备用金算进采购预算');
+  const r = fx.d.dispatch(fx.t, 'homework_check', 'review_summary', { assignmentId: pub.assignmentId }, fx.ctx);
+  assert.equal(r.submittedCount, 2);
+  const item0 = r.items[0];
+  assert.equal(item0.groups.length, 1);
+  assert.equal(item0.groups[0].count, 2);
+  assert.equal(item0.groups[0].representatives.length, 2);
+  // 再来一份伪造引文 → unjudgeable → 优先核对
+  const fx2 = fixture();
+  const pub2 = fx2.publish('复练');
+  const paper2 = fx2.db.prepare('SELECT * FROM assignment_items WHERE assignment_id = ? ORDER BY ordinal').all(pub2.assignmentId);
+  submitAnswers(fx2.db, fx2.students[0].id, pub2.assignmentId, { [paper2[0].id]: '乱写一气' });
+  const { tasks } = fx2.d.dispatch(fx2.t, 'homework_check', 'fetch_pending', {}, fx2.ctx);
+  fx2.d.dispatch(fx2.t, 'homework_check', 'record_judgment',
+    { answerId: tasks[0].answerId, verdict: 'wrong', evidenceQuote: '不存在的引文', cause: 'x' }, fx2.ctx);
+  const r2 = fx2.d.dispatch(fx2.t, 'homework_check', 'review_summary', { assignmentId: pub2.assignmentId }, fx2.ctx);
+  assert.equal(r2.priorityReview.length, 1);
+});
+
+test('K2 correct 改判进入更正链，student_detail 可见', () => {
+  const fx = fixture();
+  const pub = fx.publish('首练');
+  const paper = submitAndGrade(fx, pub, fx.students[0], '列式 3x+5=50 解得 x=15', 'wrong', '列式错误');
+  const detail = fx.d.dispatch(fx.t, 'homework_check', 'student_detail',
+    { studentId: fx.students[0].id, assignmentId: pub.assignmentId }, fx.ctx);
+  const round = detail.items[0].rounds[0];
+  assert.equal(round.judgment.verdict, 'wrong');
+  fx.d.dispatch(fx.t, 'homework_check', 'correct',
+    { answerId: round.answerId, verdict: 'correct', reason: '复核：列式正确' }, fx.ctx);
+  const detail2 = fx.d.dispatch(fx.t, 'homework_check', 'student_detail',
+    { studentId: fx.students[0].id, assignmentId: pub.assignmentId }, fx.ctx);
+  assert.equal(detail2.items[0].rounds[0].judgment.verdict, 'correct');
+  assert.equal(detail2.items[0].rounds[0].judgment.source, 'teacher');
+  assert.equal(detail2.items[0].rounds[0].corrections.length, 1);
+  assert.ok(paper.length === 8);
+});
+
+test('K3 学情只认首次正式作答：订正不改参考分；无可计分题时为空', () => {
+  const fx = fixture();
+  const { db, students, goal } = fx;
+  // 无作答 → 没有该目标条目（等价于空）
+  assert.equal(learningForStudent(db, students[0].id).length, 0);
+  const pub = fx.publish('首练');
+  const paper = submitAndGrade(fx, pub, students[0], '列式 3x+5=50', 'wrong', '列式错误');
+  const before = learningForStudent(db, students[0].id, { goalId: goal.id });
+  assert.equal(before.length, 1);
+  assert.equal(typeof before[0].score, 'number');
+  // 开放订正并交一份全对的订正 → 参考分不应变化
+  setRevisionOpen(db, fx.t.id, pub.assignmentId, true);
+  submitAnswers(db, students[0].id, pub.assignmentId, { [paper[0].id]: '列式 3x+5=50' }, { kind: 'revision' });
+  const after = learningForStudent(db, students[0].id, { goalId: goal.id });
+  assert.equal(after[0].score, before[0].score);
+  // 讲评口径则看最近提交（含订正）
+  const review = fx.d.dispatch(fx.t, 'homework_check', 'review_summary', { assignmentId: pub.assignmentId }, fx.ctx);
+  assert.equal(review.items[0].answeredCount, 1);
+});
