@@ -230,6 +230,22 @@ async function openStudent(studentId) {
     }
   } catch (e) { $('drawerBody').innerHTML = `<span class="error">${hsEsc(e.message)}</span>`; }
 }
+// 成绩导出（I-35）：服务端按看板同口径生成 CSV，前端只负责带 token 下载
+$('exportBtn').onclick = async () => {
+  if (!currentAssignment) { hsToast('先选择作业'); return; }
+  try {
+    const res = await fetch(`/api/teacher/dashboard-export?classId=${encodeURIComponent(classId)}&assignmentId=${encodeURIComponent(currentAssignment)}`, {
+      headers: { authorization: `Bearer ${hsToken()}` },
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '成绩导出.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) { hsToast(`导出失败：${e.message}`); }
+};
 $('drawerClose').onclick = () => document.body.classList.remove('drawer-open');
 $('drawerVeil').onclick = () => document.body.classList.remove('drawer-open');
 

@@ -12,6 +12,7 @@ import { getStudentPaper, submitAnswers, setRevisionOpen } from './submissions.m
 import { assignmentExpired } from './assign.mjs';
 import { listQuestionBank, createQuestion, updateQuestion, deleteQuestion } from './question-bank.mjs';
 import { getEffectiveJudgment } from './grading.mjs';
+import { buildScoreCsv } from './score-export.mjs';
 import { ToolError, createDispatcher } from './tools/dispatch.mjs';
 import { buildHandlers } from './build.mjs';
 import { assignHandlers } from './assign.mjs';
@@ -450,6 +451,23 @@ export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle 
             { assignmentId: summary.assignmentId }, { classId });
           const learning = dispatcher.dispatch(user, 'homework_check', 'learning', {}, { classId });
           return sendJson(res, 200, { summary, submissions: subs.students, learning });
+        }
+        if (req.method === 'GET' && path === '/api/teacher/dashboard-export') {
+          // 成绩导出 CSV（I-35）：与看板同一分发路径现算同两份数据（submissions＋learning），不另算口径
+          const classId = url.searchParams.get('classId');
+          const assignmentId = url.searchParams.get('assignmentId');
+          if (!classId || !assignmentId) return sendJson(res, 400, { error: '须给出 classId 与 assignmentId' });
+          if (!A.isClassTeacher(db, classId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          const subs = dispatcher.dispatch(user, 'homework_check', 'submissions', { assignmentId }, { classId });
+          const learning = dispatcher.dispatch(user, 'homework_check', 'learning', {}, { classId });
+          const csv = buildScoreCsv(db, { assignmentId, students: subs.students, learning });
+          res.writeHead(200, {
+            'content-type': 'text/csv; charset=utf-8',
+            'content-disposition': `attachment; filename="scores-${assignmentId}.csv"`,
+          });
+          return res.end('\uFEFF' + csv);
         }
         if (req.method === 'GET' && path === '/api/teacher/student-detail') {
           const detail = dispatcher.dispatch(user, 'homework_check', 'student_detail', {
