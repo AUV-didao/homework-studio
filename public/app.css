@@ -206,7 +206,7 @@ button.primary-nav:hover { background: var(--accent-dark); }
 .msg.tool pre { margin: 0; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 .msg.note { background: transparent; color: var(--sub); align-self: center; font-size: 13px; box-shadow: none; border: 0; }
 .composer {
-  display: flex; gap: 10px; align-items: flex-end; background: var(--card);
+  display: flex; gap: 10px; align-items: center; background: var(--card);
   border: 1px solid var(--line-strong); border-radius: 20px; padding: 10px; box-shadow: var(--shadow);
 }
 .composer textarea { border: 0; box-shadow: none !important; resize: none; margin: 0; padding: 8px 6px; }

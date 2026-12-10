@@ -5,14 +5,13 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
-let token = localStorage.getItem('hs_teacher_token') || '';
 let conversationId = null;
 let currentClassId = localStorage.getItem('hs_current_class') || '';
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
     ...options,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, ...(options.headers || {}) },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${localStorage.getItem('hs_teacher_token') || ''}`, ...(options.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `请求失败 ${res.status}`);
@@ -23,8 +22,8 @@ async function boot() {
   const shell = await hsInitShell('chat', {
     onClassChange: (id) => { currentClassId = id; },
   });
-  if (!shell.loggedIn) return;
-  $('loginView').hidden = true;
+  if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
+  $('gate').innerHTML = '';
   $('chatView').hidden = false;
   currentClassId = shell.classId || currentClassId;
   const { commands } = await api('/api/teacher/commands');
@@ -32,20 +31,6 @@ async function boot() {
   await ensureConversation();
 }
 
-$('loginBtn').onclick = async () => {
-  try {
-    const data = await api('/api/login', {
-      method: 'POST',
-      body: JSON.stringify({ username: $('username').value, password: $('password').value }),
-    });
-    if (data.user.role !== 'teacher') throw new Error('请使用教师账号');
-    token = data.token;
-    localStorage.setItem('hs_teacher_token', token);
-    $('loginError').textContent = '';
-    boot();
-  } catch (e) { $('loginError').textContent = e.message; }
-};
-$('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
 
 // 单会话：沿用最近一条（接口按 created_at DESC 返回，第一条即最近），没有则创建。
 async function ensureConversation() {
@@ -122,7 +107,7 @@ async function send() {
       method: 'POST', body: JSON.stringify({ content }),
     });
     $('input').value = '';
-    $('sendStatus').textContent = data.toolResult ? '工具已返回结果' : '已记录，等待 Vika 处理';
+    $('sendStatus').textContent = '';
     if (data.toolResult) {
       const cmd = content.trim().split(/\s+/)[0];
       addToolResult(cmd, data.toolResult);
