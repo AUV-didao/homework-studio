@@ -120,3 +120,62 @@ test('TC4 教师页静态结构：走共享壳、左栏四块、折叠状态脚�
   fx.server.close();
   rmSync(fx.uploadDir, { recursive: true, force: true });
 });
+
+test('TC5 切班后会话范围与当前班级一致：不一致拒绝且不落消息、不跨班查询', async () => {
+  const fx = await fixture();
+  const convA = await call(fx.base, '/api/conversations', {
+    method: 'POST', token: fx.token, body: { classId: fx.clsA.id, title: '一班会话' },
+  });
+  const convAId = convA.data.conversation.id;
+  // 左栏已切到二班、却仍往一班会话发 /check：必须拒绝，不能按一班范围返回讲评
+  const mismatch = await call(fx.base, `/api/conversations/${convAId}/messages`, {
+    method: 'POST', token: fx.token, body: { content: '/check', classId: fx.clsB.id },
+  });
+  assert.equal(mismatch.status, 400);
+  assert.match(mismatch.data.error, /当前班级与会话班级不一致/);
+  const afterMismatch = fx.db.prepare('SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?').get(convAId);
+  assert.equal(afterMismatch.n, 0, '范围不一致时不应把消息写入原班级会话');
+  // 无权班级直接拒绝
+  const forbidden = await call(fx.base, `/api/conversations/${convAId}/messages`, {
+    method: 'POST', token: fx.token, body: { content: '/check', classId: 'no-such-class' },
+  });
+  assert.equal(forbidden.status, 403);
+  // 当前班级与会话一致时正常返回该班讲评
+  const ok = await call(fx.base, `/api/conversations/${convAId}/messages`, {
+    method: 'POST', token: fx.token, body: { content: '/check', classId: fx.clsA.id },
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.toolResult.assignmentId, fx.pubA.assignmentId);
+  fx.server.close();
+  rmSync(fx.uploadDir, { recursive: true, force: true });
+});
+
+test('TC6 快捷入口可点击完成：讲评直达、出题进草稿流程、发布先选草稿再确认、无假问答入口', async () => {
+  const fx = await fixture();
+  const page = await (await fetch(`${fx.base}/teacher.html`)).text();
+  for (const action of ['check', 'build', 'publish']) {
+    assert.ok(page.includes(`data-action="${action}"`), `快捷入口缺 data-action=${action}`);
+  }
+  assert.ok(!page.includes('data-fill="/build'), '出题入口不应只填入缺参数的 /build');
+  assert.ok(!page.includes('data-fill="/assign'), '发布入口不应只填入缺参数的 /assign');
+  assert.ok(!page.includes('问问 Vika'), '自然语言问答未接入时不应展示可用入口');
+  assert.ok(page.includes('自然语言问答尚未接入'), '应清楚标明自然语言问答尚未接入');
+  const js = await (await fetch(`${fx.base}/teacher.js`)).text();
+  assert.ok(js.includes("location.href = '/compose.html'"), '出题应进入可编辑草稿流程');
+  assert.ok(js.includes('/api/teacher/drafts?classId='), '发布应从当前班级草稿中选择');
+  assert.ok(js.includes("d.status === 'draft'"), '发布选择应只列未发布草稿');
+  assert.ok(js.includes('确认发布'), '发布前应有明确确认');
+  assert.ok(js.includes('classId: currentClassId'), '发送应带当前班级范围');
+  assert.ok(js.includes('conversationClassId'), '切班应切换到该班会话而非沿用最近一条');
+  // 发布选择的数据面：只回当前班级草稿，不跨班
+  const items = Array.from({ length: 8 }, (_, i) => ({ prompt: `题 ${i + 1}`, itemType: '解答', difficulty: '基础' }));
+  const draftA = fx.d.dispatch(fx.t, 'homework_build', 'save_draft',
+    { title: '一班未发布', unit: '一元一次方程', items }, { classId: fx.clsA.id });
+  fx.d.dispatch(fx.t, 'homework_build', 'save_draft',
+    { title: '二班未发布', unit: '一元一次方程', items }, { classId: fx.clsB.id });
+  const drafts = await call(fx.base, `/api/teacher/drafts?classId=${fx.clsA.id}`, { token: fx.token });
+  const unpublished = drafts.data.drafts.filter((d) => d.status === 'draft');
+  assert.deepEqual(unpublished.map((d) => d.id), [draftA.draftId]);
+  fx.server.close();
+  rmSync(fx.uploadDir, { recursive: true, force: true });
+});
