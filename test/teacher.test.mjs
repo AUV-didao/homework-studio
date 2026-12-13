@@ -123,6 +123,7 @@ test('TC4 教师页静态结构：走共享壳、左栏四块、折叠状态脚�
 
 test('TC5 切班后会话范围与当前班级一致：不一致拒绝且不落消息、不跨班查询', async () => {
   const fx = await fixture();
+  try {
   const convA = await call(fx.base, '/api/conversations', {
     method: 'POST', token: fx.token, body: { classId: fx.clsA.id, title: '一班会话' },
   });
@@ -146,12 +147,15 @@ test('TC5 切班后会话范围与当前班级一致：不一致拒绝且不落�
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.toolResult.assignmentId, fx.pubA.assignmentId);
-  fx.server.close();
-  rmSync(fx.uploadDir, { recursive: true, force: true });
+  } finally {
+    fx.server.close();
+    rmSync(fx.uploadDir, { recursive: true, force: true });
+  }
 });
 
 test('TC6 快捷入口可点击完成：讲评直达、出题进草稿流程、发布先选草稿再确认、无假问答入口', async () => {
   const fx = await fixture();
+  try {
   const page = await (await fetch(`${fx.base}/teacher.html`)).text();
   for (const action of ['check', 'build', 'publish']) {
     assert.ok(page.includes(`data-action="${action}"`), `快捷入口缺 data-action=${action}`);
@@ -176,6 +180,8 @@ test('TC6 快捷入口可点击完成：讲评直达、出题进草稿流程、�
   const drafts = await call(fx.base, `/api/teacher/drafts?classId=${fx.clsA.id}`, { token: fx.token });
   const unpublished = drafts.data.drafts.filter((d) => d.status === 'draft');
   assert.deepEqual(unpublished.map((d) => d.id), [draftA.draftId]);
-  fx.server.close();
-  rmSync(fx.uploadDir, { recursive: true, force: true });
+  } finally {
+    fx.server.close();
+    rmSync(fx.uploadDir, { recursive: true, force: true });
+  }
 });
