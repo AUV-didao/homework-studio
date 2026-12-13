@@ -362,6 +362,7 @@ async function runPage(fx, spec) {
       ? { hs_student_token: fx.tokS, hs_student_name: '学生甲' }
       : {};
   const sandbox = {
+    scrollY: 0, scrollTo() {},
     console,
     document: doc,
     localStorage: makeStorage(initial),
@@ -415,10 +416,10 @@ test('S1 教师会话页启动：左栏＋命令补全＋会话视图就绪', as
   } finally { fx.server.close(); }
 });
 
-test('S2 出题页启动：共享壳＋题库 33 道＋草稿区就绪（C5 白屏的真启动版）', async () => {
+test('S2 出题页启动：先显示作业编辑区，题库按需进入', async () => {
   const fx = await fixture();
   try {
-    const { doc, $ } = await runPage(fx, {
+    const { $ } = await runPage(fx, {
       page: 'compose', scripts: TEACHER_SCRIPTS('compose'),
       ready: ({ doc, $ }) => $('composeRoot').textContent.includes('题库')
         && doc.querySelectorAll('.bank-item').length >= 10
@@ -426,6 +427,80 @@ test('S2 出题页启动：共享壳＋题库 33 道＋草稿区就绪（C5 白�
     });
     assert.ok($('addBlank'), '出题页应有手编入口');
     assert.ok($('draftList'), '出题页应有草稿区');
+    assert.equal($('draftPane').hidden, false, '默认显示作业编辑区');
+    assert.equal($('bankPanel').hidden, true, '题库不应占据出题首屏');
+    $('draftPick').onclick();
+    assert.equal($('bankPanel').hidden, false, '从草稿可进入题库');
+    $('showDraft').onclick();
+    assert.equal($('draftPane').hidden, false, '可返回作业编辑区');
+  } finally { fx.server.close(); }
+});
+
+test('#87/#98 题库分页和已加入标记与跨单元补题、草稿保存并存', async () => {
+  const fx = await fixture();
+  try {
+    const { doc, $ } = await runPage(fx, {
+      page: 'compose', scripts: TEACHER_SCRIPTS('compose'),
+      ready: ({ doc, $ }) => $('composeGuide')?.textContent.includes('定积分（原题 6 题）')
+        && doc.querySelectorAll('.bank-item').length === 12,
+    });
+    const choose = unit => doc.querySelector(`[data-guide-unit="${unit}"]`).onclick();
+    const published = fx.db.prepare('SELECT COUNT(*) AS n FROM assignments').get().n;
+    assert.equal($('bankPanel').hidden, true);
+    await choose('定积分');
+    assert.match($('crossUnitLabel').textContent, /确认跨单元补入 2 题/);
+    $('crossUnitConfirm').checked = true;
+    await choose('函数与极限');
+    await choose('定积分');
+    assert.equal($('crossUnitConfirm').checked, false, '切换单元后不沿用确认');
+    await $('fillGuide').onclick();
+    assert.match($('guideStatus').textContent, /草稿未改动/);
+    assert.equal(doc.querySelectorAll('#itemsBox .qrow').length, 0);
+
+    $('draftPick').onclick();
+    $('bankUnit').value = '定积分';
+    await $('bankUnit').onchange();
+    assert.equal(doc.querySelectorAll('.bank-item').length, 6);
+    $('bankList').querySelector('[data-add]').onclick();
+    $('bankUnit').value = '';
+    await $('bankUnit').onchange();
+    $('showDraft').onclick();
+    const prompt = $('itemsBox').querySelector('[data-f="prompt"]');
+    const edited = `${prompt.textContent}（教师补充说明）`;
+    prompt.value = edited;
+    prompt.onchange();
+    assert.match($('crossUnitLabel').textContent, /确认跨单元补入 2 题/);
+    $('crossUnitConfirm').checked = true;
+    await $('fillGuide').onclick();
+    assert.equal(doc.querySelectorAll('#itemsBox .qrow').length, 8);
+    assert.equal($('itemsBox').querySelector('[data-f="prompt"]').textContent, edited);
+    assert.equal($('composeCount').textContent, '8');
+    assert.match($('countLine').textContent, /已选 8 题.*已满足/);
+    assert.equal(($('itemsBox').textContent.match(/原题（本单元）/g) ?? []).length, 6);
+    assert.equal(($('itemsBox').textContent.match(/补入题（跨单元/g) ?? []).length, 2);
+    assert.equal(fx.db.prepare('SELECT id FROM drafts WHERE status = ?').get('draft'), undefined, '补题不自动存草稿');
+    $('draftPick').onclick();
+    assert.equal($('bankPageLabel').textContent, '1 / 3');
+    assert.equal(doc.querySelectorAll('.bank-item').length, 12);
+    let marked = doc.querySelectorAll('.bank-item.is-added').length;
+    $('bankNext').onclick();
+    assert.equal($('bankPageLabel').textContent, '2 / 3');
+    assert.equal(doc.querySelectorAll('.bank-item').length, 12);
+    marked += doc.querySelectorAll('.bank-item.is-added').length;
+    $('bankNext').onclick();
+    assert.equal(doc.querySelectorAll('.bank-item').length, 9);
+    marked += doc.querySelectorAll('.bank-item.is-added').length;
+    assert.equal(marked, 8, '引导补入的题也在题库标记为已加入');
+    $('showDraft').onclick();
+    $('titleIn').value = '定积分补题回归';
+    await $('saveDraft').onclick();
+    assert.match($('saveMsg').textContent, /已存草稿（8 题）/);
+    const draft = fx.db.prepare('SELECT id, status FROM drafts WHERE title = ?').get('定积分补题回归');
+    assert.equal(draft.status, 'draft');
+    await $('draftList').querySelector(`[data-open="${draft.id}"]`).onclick();
+    assert.match($('publishGuide').textContent, /发布前核对：共 8 题/);
+    assert.ok($('detailItems').textContent.includes(edited));
+    assert.equal(fx.db.prepare('SELECT COUNT(*) AS n FROM assignments').get().n, published, '保存和核对草稿不发布');
   } finally { fx.server.close(); }
 });
 
