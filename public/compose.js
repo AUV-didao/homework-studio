@@ -8,12 +8,14 @@ let items = [];
 let goals = [];
 let quotas = null;
 let editingDraft = null;
+let bankCounts = null; // 单元 -> 原题数（#95 引导层；null=尚未加载）
 
 const sel = (options, value) => options.map((o) =>
   `<option value="${hsEsc(o)}" ${o === value ? 'selected' : ''}>${hsEsc(o)}</option>`).join('');
 
 function itemRow(it, i) {
   return `<div class="qrow" data-i="${i}">
+    ${it.source ? `<div class="muted" style="margin-bottom:6px"><span class="chip plain">${hsEsc(it.source)}</span></div>` : ''}
     <textarea data-f="prompt" placeholder="题面">${hsEsc(it.prompt)}</textarea>
     <input data-f="hint" value="${hsEsc(it.hint || '')}" placeholder="提示（分层支持，学生可见；可空）" style="width:100%;margin-top:6px">
     <div class="qmeta">
@@ -31,7 +33,11 @@ function itemRow(it, i) {
 function renderItems() {
   $('itemsBox').innerHTML = items.map(itemRow).join('') || '<p class="muted">还没有题目：从右侧题库添加，或手编一题。</p>';
   const min = quotas?.minItems ?? 8;
-  $('countLine').textContent = `已选 ${items.length} 题（下限 ${min} 题）`;
+  const shortage = Math.max(0, min - items.length);
+  $('countLine').textContent = shortage
+    ? `已选 ${items.length} 题（所需至少 ${min} 题，还缺 ${shortage} 题）`
+    : `已选 ${items.length} 题（所需至少 ${min} 题，已满足）`;
+  renderGuide();
   $('itemsBox').querySelectorAll('.qrow').forEach((row) => {
     const i = Number(row.dataset.i);
     row.querySelectorAll('[data-f]').forEach((el) => {
@@ -39,6 +45,109 @@ function renderItems() {
     });
     row.querySelector('[data-act="del"]').onclick = () => { items.splice(i, 1); renderItems(); };
   });
+}
+
+// #95 选题引导层：远端 main 尚无 DeepSeek 接线（本地运行版本才有），此处不假装自动选题，
+// 只把可选单元/原题数、所需题量、缺口与选题依据提前摆到草稿旁，并给保存/发布下一步。
+// 补题只追加、不去重覆盖：已编辑的题目与标题一律不动，不改题库，手动选题入口保留。
+function guideUnit() { return $('unitIn')?.value.trim() || ''; }
+function guideMin() { return quotas?.minItems ?? 8; }
+
+function renderGuide() {
+  const box = $('composeGuide');
+  if (!box) return;
+  const unit = guideUnit();
+  const min = guideMin();
+  const shortage = Math.max(0, min - items.length);
+  const own = unit && bankCounts ? (bankCounts[unit] ?? 0) : null;
+  const unitsHtml = bankCounts
+    ? Object.entries(bankCounts).map(([u, n]) =>
+      `<button type="button" class="secondary" data-guide-unit="${hsEsc(u)}" ${u === unit ? 'aria-pressed="true"' : ''}>${hsEsc(u)}（原题 ${n} 题）</button>`).join(' ')
+    : '<span class="muted">正在加载可选单元…</span>';
+  const crossBox = $('crossUnitConfirm');
+  const crossLabel = $('crossUnitLabel');
+  if (crossBox && crossLabel) {
+    const remainingOwn = own === null ? 0 : Math.max(0, own - items.filter((it) => it.source === '原题（本单元）').length);
+    const needCross = Boolean(unit && own !== null && shortage > remainingOwn);
+    crossLabel.style.display = needCross ? '' : 'none';
+    if (!needCross) crossBox.checked = false;
+    crossLabel.querySelector('span').textContent =
+      `确认跨单元补入 ${Math.max(0, shortage - remainingOwn)} 题（本单元原题 ${own ?? 0} 题，所需至少 ${min} 题，还缺 ${shortage} 题；不勾选则不补）`;
+  }
+  box.innerHTML = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><strong>可选单元</strong>${unitsHtml}</div>
+    <div class="muted" style="margin-top:6px">${unit
+      ? `「${hsEsc(unit)}」原题 ${own === null ? '…' : own} 题；所需至少 ${min} 题（${quotas ? '班级配额' : '默认下限，选班级后按配额'}）；已选 ${items.length} 题${shortage ? `，还缺 ${shortage} 题` : '，已满足题量'}。`
+      : `先选单元：所需至少 ${min} 题（${quotas ? '班级配额' : '默认下限，选班级后按配额'}），已选 ${items.length} 题${shortage ? `，还缺 ${shortage} 题` : ''}。`}</div>
+    <div class="muted" style="margin-top:4px">选题依据：先用本单元原题，不足时才跨单元补入且须主动确认；也可从右侧题库手动选题或手编。当前版本未接入 DeepSeek 自动选题，补题只追加到草稿，不会覆盖编辑中的草稿，也不改题库。</div>`;
+  box.querySelectorAll('[data-guide-unit]').forEach((b) => {
+    b.onclick = () => { $('unitIn').value = b.dataset.guideUnit; renderGuide(); loadContext(); };
+  });
+  const dl = $('unitOptions');
+  if (dl && bankCounts) {
+    dl.innerHTML = Object.entries(bankCounts).map(([u, n]) =>
+      `<option value="${hsEsc(u)}" label="原题 ${n} 题"></option>`).join('');
+  }
+}
+
+async function loadBankCounts() {
+  try {
+    const { questions } = await hsApi('/api/teacher/question-bank');
+    bankCounts = {};
+    for (const q of questions) bankCounts[q.unit] = (bankCounts[q.unit] ?? 0) + 1;
+  } catch (e) {
+    bankCounts = {};
+    if ($('guideStatus')) $('guideStatus').textContent = `选题失败：题库数量加载失败（${e.message}），手动选题仍可用，草稿未改动。`;
+  }
+  renderGuide();
+}
+
+async function loadQuotas() {
+  if (!classId) { renderGuide(); return; }
+  try {
+    const data = await hsApi(`/api/teacher/quotas?classId=${encodeURIComponent(classId)}`);
+    quotas = data.quotas ?? quotas;
+  } catch { /* 配额加载失败时保留默认下限提示，存草稿仍由服务端校验 */ }
+  renderItems();
+}
+
+// 按引导补题：先本单元原题；仍缺且已确认才跨单元。只追加未在草稿中的题面。
+async function fillFromGuide() {
+  const unit = guideUnit();
+  const status = $('guideStatus');
+  if (!unit) { status.textContent = '选题失败：先选单元，再补题；草稿未改动。'; return; }
+  const shortage = Math.max(0, guideMin() - items.length);
+  if (!shortage) { status.textContent = '已满足所需题量，无需补题；请核对题目后存草稿。'; return; }
+  status.textContent = '正在选题…';
+  try {
+    const { questions } = await hsApi('/api/teacher/question-bank');
+    const have = new Set(items.map((it) => it.prompt));
+    const own = questions.filter((q) => q.unit === unit && !have.has(q.prompt));
+    const added = [];
+    for (const q of own.slice(0, shortage)) added.push({ q, source: '原题（本单元）' });
+    let still = shortage - added.length;
+    if (still > 0) {
+      if (!$('crossUnitConfirm').checked) {
+        status.textContent = `本单元原题只够补 ${added.length} 题，还缺 ${still} 题：勾选「确认跨单元补入」后再补，或手动选题。草稿未改动。`;
+        return;
+      }
+      const others = questions.filter((q) => q.unit !== unit && !have.has(q.prompt));
+      for (const q of others.slice(0, still)) added.push({ q, source: `补入题（跨单元 · ${q.unit}）` });
+      still = shortage - added.length;
+    }
+    for (const { q, source } of added) {
+      items.push({
+        prompt: q.prompt, itemType: q.itemType, difficulty: q.difficulty,
+        examMethod: q.examMethod || '', hint: q.hint || '', variantKey: 'base', goalId: '', source,
+      });
+    }
+    renderItems();
+    status.textContent = still > 0
+      ? `选题完成但题库仍不足：已加入 ${added.length} 题，还缺 ${still} 题，请手编或手动选题补齐后再存草稿。`
+      : `选题成功：已加入 ${added.length} 题（原题与补入题已标注来源）。请逐题核对、可删除或修改，再点「存草稿」。`;
+  } catch (e) {
+    status.textContent = `选题失败：${e.message}；草稿未改动，可手动选题。`;
+  }
 }
 
 async function loadBank() {
@@ -69,6 +178,7 @@ async function loadBank() {
       items.push({
         prompt: q.prompt, itemType: q.itemType, difficulty: q.difficulty,
         examMethod: q.examMethod || '', hint: q.hint || '', variantKey: 'base', goalId: '',
+        source: guideUnit() && q.unit !== guideUnit() ? `补入题（跨单元 · ${q.unit}）` : '原题（本单元）',
       });
       renderItems();
     };
@@ -88,7 +198,7 @@ async function loadBank() {
         await hsApi(`/api/teacher/question-bank/${b.dataset.delbank}`, { method: 'DELETE' });
         hsToast('题目已删除');
         if (bankEditing === b.dataset.delbank) clearBankForm();
-        loadBank();
+        loadBank(); loadBankCounts();
       } catch (e) { hsToast(`删除失败：${e.message}`); }
     };
   });
@@ -163,6 +273,7 @@ async function openDraft(id) {
   $('editorCard').style.display = 'none';
   $('detailCard').style.display = '';
   $('detailTitle').textContent = draft.title;
+  $('publishGuide').textContent = `发布前核对：共 ${rows.length} 题。逐题核对题面与分类（改后点该题「保存分类」），设截止时间后点「发布」；发布后学生可见。想改题目内容请返回，用新草稿重新编辑。`;
   $('detailItems').innerHTML = rows.map((it) => `<div class="qrow" data-item="${it.id}">
       <div>${hsEsc(it.prompt)}</div>
       ${it.hint ? `<div class="muted" style="margin-top:4px">提示：${hsEsc(it.hint)}</div>` : ''}
@@ -197,8 +308,15 @@ function renderCompose() {
         <div class="card" id="editorCard">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <input id="titleIn" placeholder="作业标题" style="flex:2;min-width:180px">
-            <input id="unitIn" placeholder="单元（如 函数与极限）" style="flex:1;min-width:140px">
+            <input id="unitIn" list="unitOptions" placeholder="单元（点选或输入，如 定积分）" style="flex:1;min-width:140px">
+            <datalist id="unitOptions"></datalist>
           </div>
+          <div id="composeGuide" aria-live="polite" style="margin-top:10px"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <button class="secondary" id="fillGuide">按引导补题</button>
+            <label id="crossUnitLabel" style="display:none"><input type="checkbox" id="crossUnitConfirm"> <span></span></label>
+          </div>
+          <div class="muted" id="guideStatus" aria-live="polite" style="margin-top:6px"></div>
           <div id="itemsBox" style="margin-top:12px"></div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
             <button class="secondary" id="addBlank">＋ 手编一题</button>
@@ -210,6 +328,7 @@ function renderCompose() {
         </div>
         <div class="card" id="detailCard" style="display:none">
           <h3 style="margin-top:0;font-size:16px" id="detailTitle"></h3>
+          <div class="muted" id="publishGuide" style="margin-bottom:8px"></div>
           <div id="detailItems"></div>
           <div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">
             <label>截止时间 <input type="datetime-local" id="dueIn" style="width:200px"></label>
@@ -267,17 +386,24 @@ function renderCompose() {
         clearBankForm();
         // 单元下拉可能有新单元：清掉已填标记让 loadBank 重建
         delete $('bankUnit').dataset.filled;
-        loadBank();
+        loadBank(); loadBankCounts();
       } catch (e) { $('bankFMsg').textContent = `保存失败：${e.message}`; }
     };
     $('bankFCancel').onclick = () => { clearBankForm(); $('bankFMsg').textContent = ''; };
     $('addBlank').onclick = () => {
-      items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', hint: '', variantKey: 'base', goalId: '' });
+      items.push({ prompt: '', itemType: '计算', difficulty: '基础', examMethod: '', hint: '', variantKey: 'base', goalId: '', source: '手动题' });
       renderItems();
     };
     $('unitIn').onchange = loadContext;
+    $('unitIn').oninput = renderGuide;
+    $('fillGuide').onclick = fillFromGuide;
     $('saveDraft').onclick = async () => {
       if (!classId) { hsToast('先在左栏选择班级'); return; }
+      const shortage = Math.max(0, guideMin() - items.length);
+      if (shortage) {
+        $('saveMsg').textContent = `还缺 ${shortage} 题，未存草稿：可点「按引导补题」（跨单元须先确认），或手动选题/手编补齐后再存。`;
+        return;
+      }
       try {
         const out = await hsApi('/api/teacher/drafts', {
           method: 'POST',
@@ -291,7 +417,7 @@ function renderCompose() {
             })),
           }),
         });
-        $('saveMsg').textContent = `已存草稿（${out.itemCount} 题）。`;
+        $('saveMsg').textContent = `已存草稿（${out.itemCount} 题）。下一步：在下方草稿列表打开它，核对分类与截止时间后点「发布」；发布前不要重复存同一批题。`;
         items = [];
         renderItems();
         loadDrafts();
@@ -319,12 +445,14 @@ function renderCompose() {
     $('bankQ').oninput = loadBank;
     renderItems();
     loadBank();
+    loadBankCounts();
+    loadQuotas();
     loadContext();
     loadDrafts();
 }
 
 async function boot() {
-  const shell = await hsInitShell('compose', { onClassChange: (id) => { classId = id; loadContext(); loadDrafts(); } });
+  const shell = await hsInitShell('compose', { onClassChange: (id) => { classId = id; loadQuotas(); loadContext(); loadDrafts(); } });
   if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
   $('gate').innerHTML = '';
   classId = shell.classId || classId;
