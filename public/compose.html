@@ -6,13 +6,68 @@
 <title>出题 · 分层作业</title>
 <link rel="stylesheet" href="/app.css">
 <style>
-  .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .compose-page { max-width: 1480px; }
+  .compose-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .compose-switch { display: flex; gap: 4px; margin-inline-start: auto; padding: 3px; background: var(--bg-soft); border-radius: 12px; }
+  .compose-switch button { white-space: nowrap; }
+  .compose-switch button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px #0002; }
+  .compose-switch button[aria-pressed="false"] { background: transparent; color: var(--sub); }
+  .compose-switch button:hover { color: var(--accent-dark); }
+  .compose-count { margin-inline-start: 3px; border-radius: 8px; padding: 1px 6px; font-variant-numeric: tabular-nums; background: var(--accent-soft); color: var(--accent-dark); }
+  .draft-pane { max-width: 900px; }
+  .draft-pane input, .draft-pane select, .draft-pane textarea { max-width: 100%; }
+  .draft-pane .qrow { overflow-wrap: anywhere; }
   .qrow { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .qrow textarea { width: 100%; min-height: 52px; }
   .qmeta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .qmeta select, .qmeta input { width: auto; }
-  .bank-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .bank-panel { min-width: 0; scroll-margin-top: 80px; }
+  .bank-head { display: grid; gap: 14px; margin-bottom: 14px; }
+  .bank-heading, .bank-actions, .bank-pages, .bank-tags, .bank-result-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bank-heading { justify-content: space-between; }
+  .bank-heading h1, .draft-pane h1 { margin: 0; font-size: 28px; line-height: 1.2; letter-spacing: -.02em; }
+  .bank-heading p { margin: 5px 0 0; }
+  .draft-pane h1 { margin-bottom: 16px; }
+  .bank-toolbar { display: grid; grid-template-columns: minmax(185px, 1fr) minmax(0, 1fr); gap: 8px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .bank-search, .bank-filters select, .bank-form input, .bank-form textarea { width: 100%; min-width: 0; }
+  .bank-filters, .bank-form-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bank-result-bar { min-height: 28px; }
+  .bank-form { max-width: 720px; margin-bottom: 16px; display: grid; gap: 8px; scroll-margin-top: 80px; }
+  .bank-form h3 { font-size: 16px; }
+  .bank-form textarea { min-height: 88px; }
+  .bank-list { columns: 270px 3; column-gap: 14px; scroll-margin-top: 82px; }
+  .bank-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+  .bank-item { display: inline-block; width: 100%; break-inside: avoid; vertical-align: top; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 15px; padding: 15px; background: var(--card); box-shadow: 0 2px 5px #00000006; }
+  .bank-item:hover, .bank-item:focus-within { border-color: #b4c7dc; }
+  .bank-item.is-added { border-color: #94bbe7; background: #fafdff; }
+  .bank-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .bank-unit { font-size: 12px; font-weight: 600; color: var(--sub); overflow-wrap: anywhere; }
+  .bank-added { color: var(--accent-dark); font-size: 12px; white-space: nowrap; }
+  .bank-added:not(:empty) { background: var(--accent-soft); border-radius: 8px; padding: 2px 6px; }
+  .bank-prompt { margin: 10px 0 12px; line-height: 1.65; font-size: 15px; font-weight: 500; }
+  .bank-prompt, .bank-hint { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bank-hint { margin: 6px 0 0; }
+  .bank-tags { gap: 5px; }
+  .bank-tags .chip { white-space: normal; overflow-wrap: anywhere; }
+  .bank-actions { justify-content: space-between; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
+  .bank-actions details { flex: 1; min-width: 0; }
+  .bank-item summary { color: var(--sub); font-size: 12px; cursor: pointer; padding-block: 6px; }
+  .bank-item details[open] { flex-basis: 100%; }
+  .bank-item details[open] ~ .bank-add { margin-left: auto; }
+  .bank-add { min-height: 34px; }
+  .bank-footer { display: flex; justify-content: center; padding: 5px 0; }
+  .bank-page-label { min-width: 5ch; text-align: center; }
+  .bank-empty { column-span: all; text-align: center; padding: 24px 10px; color: var(--sub); border: 1px dashed var(--line-strong); border-radius: 12px; }
+  .bank-empty p { margin: 0 0 8px; }
+  @media (max-width: 600px) {
+    .bank-toolbar { grid-template-columns: minmax(0, 1fr); }
+    .compose-switch { gap: 2px; }
+    .compose-switch button { padding-inline: 7px; }
+  }
+  @media (max-width: 360px) {
+    .compose-title { display: none; }
+    .bank-heading h1, .draft-pane h1 { font-size: 24px; }
+  }
 </style>
 </head>
 <body>
@@ -21,13 +76,14 @@
   <div class="main-col">
     <div class="topbar">
       <button class="icon-btn" id="toggleSidebar" title="收起/展开左栏">☰</button>
-      <span class="title">出题</span>
+      <span class="title compose-title">出题</span>
+      <nav class="compose-switch" aria-label="出题视图" hidden id="composeSwitch">
+        <button class="secondary small" id="showDraft" aria-controls="draftPane" aria-pressed="true">作业草稿 <span class="compose-count" id="composeCount" aria-live="polite">0</span></button>
+        <button class="secondary small" id="showBank" aria-controls="bankPanel" aria-pressed="false">题库</button>
+      </nav>
     </div>
     <div id="gate"></div>
-    <div class="page" id="wrap" hidden>
-      <div class="page-head">
-        <div><h1>出题</h1></div>
-      </div>
+    <div class="page compose-page" id="wrap" hidden>
       <div id="composeRoot"></div>
     </div>
   </div>
