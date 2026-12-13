@@ -19,6 +19,7 @@ import { buildHandlers } from './build.mjs';
 import { assignHandlers } from './assign.mjs';
 import { gradingHandlers } from './grading.mjs';
 import { checkHandlers } from './check.mjs';
+import { answerTeacherQuestion, latestQaContext } from './teacher-qa.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
@@ -570,15 +571,32 @@ export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle 
           db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
             .run(randomUUID(), conv.id, 'user', content, JSON.stringify(attachments), new Date().toISOString());
           let toolResult = null;
+          let answer = null;
           if (content.trim().startsWith('/')) {
             const call = parseSlashCommand(content);
             toolResult = dispatcher.dispatch(user, call.tool, call.action, call.params, { classId: scopeClassId });
             db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
               .run(randomUUID(), conv.id, 'tool', JSON.stringify({ tool: call.tool, action: call.action, result: toolResult }),
                 '[]', new Date().toISOString());
+          } else {
+            // 本班作业问答（#96）：本地只读汇总直接答复并落库承接追问；
+            // 不是问答的自然语言仍只落库，意图判断与执行归 Vika 运行时。
+            const qa = answerTeacherQuestion(db, {
+              teacherId: user.id, classId: conv.class_id, content,
+              priorContext: latestQaContext(db, conv.id, conv.class_id),
+            });
+            if (qa) {
+              answer = qa.text;
+              db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
+                .run(randomUUID(), conv.id, 'assistant',
+                  JSON.stringify({ kind: 'teacher_qa', text: qa.text, context: qa.context }),
+                  '[]', new Date().toISOString());
+            }
           }
-          // 自然语言消息只落库：意图判断与执行归 Vika 运行时（未联调时不假装执行）
-          return sendJson(res, 200, { ok: true, toolResult, routed: toolResult ? 'tool' : 'vika' });
+          return sendJson(res, 200, {
+            ok: true, toolResult, answer,
+            routed: toolResult ? 'tool' : answer ? 'qa' : 'vika',
+          });
         }
         const attMatch = /^\/api\/conversations\/([\w-]+)\/attachments$/.exec(path);
         if (req.method === 'POST' && attMatch) {

@@ -63,16 +63,17 @@ test('TC1 斜杠命令与直接调工具结果一致；命令表可取', async (
   rmSync(fx.uploadDir, { recursive: true, force: true });
 });
 
-test('TC2 自然语言只落库不假装执行；切班后 /check 召回范围随班变', async () => {
+test('TC2 普通备注只落库不假装执行；切班后 /check 召回范围随班变', async () => {
   const fx = await fixture();
   const convB = await call(fx.base, '/api/conversations', {
     method: 'POST', token: fx.token, body: { classId: fx.clsB.id, title: '二班会话' },
   });
   const nl = await call(fx.base, `/api/conversations/${convB.data.conversation.id}/messages`, {
-    method: 'POST', token: fx.token, body: { content: '看看最近的作业' },
+    method: 'POST', token: fx.token, body: { content: '课堂备忘' },
   });
   assert.equal(nl.data.routed, 'vika');
   assert.equal(nl.data.toolResult, null);
+  assert.equal(nl.data.answer, null);
   // 二班没有已发布作业 → /check 在该班范围下找不到作业
   const chk = await call(fx.base, `/api/conversations/${convB.data.conversation.id}/messages`, {
     method: 'POST', token: fx.token, body: { content: '/check' },
@@ -163,8 +164,8 @@ test('TC6 快捷入口可点击完成：讲评直达、出题进草稿流程、�
   }
   assert.ok(!page.includes('data-fill="/build'), '出题入口不应只填入缺参数的 /build');
   assert.ok(!page.includes('data-fill="/assign'), '发布入口不应只填入缺参数的 /assign');
-  assert.ok(!page.includes('问问 Vika'), '自然语言问答未接入时不应展示可用入口');
-  assert.ok(page.includes('自然语言问答尚未接入'), '应清楚标明自然语言问答尚未接入');
+  assert.ok(!page.includes('问问 Vika'), '不展示未接入的 Vika 入口');
+  assert.ok(page.includes('本班作业问答'), '应清楚标明本地问答范围');
   const js = await (await fetch(`${fx.base}/teacher.js`)).text();
   assert.ok(js.includes("location.href = '/compose.html'"), '出题应进入可编辑草稿流程');
   assert.ok(js.includes('/api/teacher/drafts?classId='), '发布应从当前班级草稿中选择');
@@ -203,12 +204,17 @@ test('TC7 点击发送读取输入框；快捷讲评独立发送 /check 并保�
     nodes.input.value = '课堂备忘';
     await nodes.sendBtn.onclick(new Event('click'));
     assert.equal(nodes.input.value, '');
+    nodes.input.value = '上次作业哪道题错得最多？';
+    await nodes.sendBtn.onclick(new Event('click'));
+    assert.equal(nodes.input.value, '');
+    assert.ok(nodes.messages.children.some(card => card.children[0]?.textContent === '本班作业问答'));
     nodes.input.value = '还没发出的内容';
     await check.onclick(new Event('click'));
     assert.equal(nodes.input.value, '还没发出的内容');
     assert.equal(nodes.sendStatus.textContent, '');
     const messages = fx.db.prepare("SELECT content FROM messages WHERE role = 'user' ORDER BY rowid").all();
-    assert.deepEqual(messages.map(row => row.content), ['课堂备忘', '/check']);
+    assert.deepEqual(messages.map(row => row.content), ['课堂备忘', '上次作业哪道题错得最多？', '/check']);
+    assert.equal(fx.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE role = 'assistant'").get().n, 1);
     assert.equal(fx.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE role = 'tool'").get().n, 1);
   } finally {
     fx.server.close();
