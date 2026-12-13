@@ -156,7 +156,7 @@ async function send(preset) {
     $('sendBtn').disabled = false;
   }
 }
-$('sendBtn').onclick = send;
+$('sendBtn').onclick = () => send();
 $('input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
 });
@@ -205,7 +205,7 @@ function confirmPublish(draft) {
 
 document.querySelectorAll('#quickChips button').forEach((b) => {
   b.onclick = () => {
-    if (b.dataset.action === 'check') send('/check');
+    if (b.dataset.action === 'check') return send('/check');
     else if (b.dataset.action === 'build') {
       if (!currentClassId) { addMsg('note', '先在左栏选择班级，再出题。'); return; }
       localStorage.setItem('hs_current_class', currentClassId);

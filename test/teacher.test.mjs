@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { openDb } from '../src/db.mjs';
 import * as A from '../src/accounts.mjs';
 import * as C from '../src/criteria.mjs';
@@ -180,6 +181,35 @@ test('TC6 快捷入口可点击完成：讲评直达、出题进草稿流程、�
   const drafts = await call(fx.base, `/api/teacher/drafts?classId=${fx.clsA.id}`, { token: fx.token });
   const unpublished = drafts.data.drafts.filter((d) => d.status === 'draft');
   assert.deepEqual(unpublished.map((d) => d.id), [draftA.draftId]);
+  } finally {
+    fx.server.close();
+    rmSync(fx.uploadDir, { recursive: true, force: true });
+  }
+});
+
+test('TC7 点击发送读取输入框；快捷讲评独立发送 /check 并保留未发送的文字', async () => {
+  const fx = await fixture();
+  try {
+    const node = () => ({ children: [], style: {}, appendChild(child) { this.children.push(child); }, scrollIntoView() {} });
+    const nodes = { input: { value: '', addEventListener() {} }, sendBtn: {}, attachBtn: {}, attach: {}, sendStatus: {}, messages: node() };
+    const check = { dataset: { action: 'check' } };
+    const js = await (await fetch(`${fx.base}/teacher.js`)).text();
+    await runInNewContext(js, {
+      document: { getElementById: id => nodes[id], querySelectorAll: () => [check], createElement: node },
+      localStorage: { getItem: key => ({ hs_teacher_token: fx.token, hs_current_class: fx.clsA.id })[key] },
+      hsInitShell: async () => ({ loggedIn: false }), hsRenderLogin() {},
+      fetch: (path, options) => fetch(fx.base + path, options),
+    });
+    nodes.input.value = '课堂备忘';
+    await nodes.sendBtn.onclick(new Event('click'));
+    assert.equal(nodes.input.value, '');
+    nodes.input.value = '还没发出的内容';
+    await check.onclick(new Event('click'));
+    assert.equal(nodes.input.value, '还没发出的内容');
+    assert.equal(nodes.sendStatus.textContent, '');
+    const messages = fx.db.prepare("SELECT content FROM messages WHERE role = 'user' ORDER BY rowid").all();
+    assert.deepEqual(messages.map(row => row.content), ['课堂备忘', '/check']);
+    assert.equal(fx.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE role = 'tool'").get().n, 1);
   } finally {
     fx.server.close();
     rmSync(fx.uploadDir, { recursive: true, force: true });
