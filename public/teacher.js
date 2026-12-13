@@ -59,6 +59,12 @@ async function loadHistory() {
           const t = JSON.parse(m.content);
           addToolResult(TOOL_LABEL[t.tool] || t.tool, t.result);
         } catch { /* 损坏的历史工具消息跳过 */ }
+      } else if (m.role === 'assistant') {
+        // 本班作业问答回复（#96）：刷新后按落库原文回显，可继续追问
+        try {
+          const a = JSON.parse(m.content);
+          if (a.kind === 'teacher_qa' && a.text) addQaAnswer(a.text);
+        } catch { if (m.content) addQaAnswer(m.content); }
       }
     }
   } catch { /* 历史加载失败不挡当前会话 */ }
@@ -114,6 +120,27 @@ function addToolResult(command, result) {
   div.scrollIntoView({ block: 'end' });
 }
 
+// 本班作业问答答复：纯文本呈现（不注入 HTML），附看板核对入口。
+function addQaAnswer(text) {
+  $('welcome')?.remove();
+  const div = document.createElement('div');
+  div.className = 'msg tool';
+  const head = document.createElement('div');
+  head.className = 'tool-head';
+  head.textContent = '本班作业问答';
+  div.appendChild(head);
+  const body = document.createElement('div');
+  body.style.whiteSpace = 'pre-wrap';
+  body.textContent = text;
+  div.appendChild(body);
+  const link = document.createElement('div');
+  link.style.marginTop = '8px';
+  link.innerHTML = '<a href="/dashboard.html">打开检查批改看板核对 →</a>';
+  div.appendChild(link);
+  $('messages').appendChild(div);
+  div.scrollIntoView({ block: 'end' });
+}
+
 async function send() {
   const content = $('input').value.trim();
   if (!content) return;
@@ -131,6 +158,8 @@ async function send() {
     if (data.toolResult) {
       const cmd = content.trim().split(/\s+/)[0];
       addToolResult(cmd, data.toolResult);
+    } else if (data.answer) {
+      addQaAnswer(data.answer);
     } else {
       addMsg('note', '已记录。这句话的意图判断与执行由 Vika 运行时完成（本机未联调时不会假装执行）。');
     }
