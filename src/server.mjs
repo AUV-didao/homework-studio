@@ -558,13 +558,23 @@ export function createAppServer({ db, uploadDir = 'data/uploads', loginThrottle 
           const body = await readJson(req);
           const content = String(body.content ?? '');
           const attachments = body.attachments ?? [];
+          // 范围以左栏当前班级为准（#94）：带了当前班级就先校验——无权拒绝；
+          // 与会话原班级不一致也拒绝（不落消息、不按原班级跨班查询），前端切班后应切到该班会话。
+          const requestedClassId = body.classId ?? null;
+          if (requestedClassId && !A.isClassTeacher(db, requestedClassId, user.id)) {
+            return sendJson(res, 403, { error: '无权访问该班级' });
+          }
+          if (requestedClassId && conv.class_id && requestedClassId !== conv.class_id) {
+            return sendJson(res, 400, { error: '当前班级与会话班级不一致，请切换到该班级的会话后重试' });
+          }
+          const scopeClassId = requestedClassId ?? conv.class_id;
           db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
             .run(randomUUID(), conv.id, 'user', content, JSON.stringify(attachments), new Date().toISOString());
           let toolResult = null;
           let answer = null;
           if (content.trim().startsWith('/')) {
             const call = parseSlashCommand(content);
-            toolResult = dispatcher.dispatch(user, call.tool, call.action, call.params, { classId: conv.class_id });
+            toolResult = dispatcher.dispatch(user, call.tool, call.action, call.params, { classId: scopeClassId });
             db.prepare('INSERT INTO messages (id, conversation_id, role, content, attachments, created_at) VALUES (?,?,?,?,?,?)')
               .run(randomUUID(), conv.id, 'tool', JSON.stringify({ tool: call.tool, action: call.action, result: toolResult }),
                 '[]', new Date().toISOString());

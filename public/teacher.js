@@ -1,11 +1,14 @@
 // 教师会话页（I-13 壳 + I-17 改版 + I-19 单会话化）：左栏与其它教师页共用共享壳；
-// 单会话模型（I-19 用户裁定）：没有新会话与会话列表，页面自动沿用最近一条会话，
-// 没有则自动创建；斜杠命令确定性触发工具并结构化渲染结果，自然语言落库交 Vika。
+// 单会话模型（I-19 用户裁定）：没有新会话与会话列表；每班一条会话，页面自动
+// 沿用当前班级的会话（#94：切班即切会话，范围与左栏一致），没有则自动创建。
+// 快捷入口可点击完成（讲评直达 / 出题进草稿流程 / 发布选草稿确认）；
+// 本班作业问题由本地回答；其它文字只保存，不调用 Vika。
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 let conversationId = null;
+let conversationClassId = null;
 let currentClassId = localStorage.getItem('hs_current_class') || '';
 
 async function api(path, options = {}) {
@@ -20,7 +23,16 @@ async function api(path, options = {}) {
 
 async function boot() {
   const shell = await hsInitShell('chat', {
-    onClassChange: (id) => { currentClassId = id; },
+    onClassChange: async (id) => {
+      // 切班即切会话（#94）：清掉上一班的画面，载入该班会话与历史，不沿用最近一条。
+      currentClassId = id;
+      conversationId = null;
+      conversationClassId = null;
+      $('quickActionPanel').hidden = true;
+      $('messages').innerHTML = '';
+      await ensureConversation();
+      await loadHistory();
+    },
   });
   if (!shell.loggedIn) { hsRenderLogin($('gate'), boot); return; }
   $('gate').innerHTML = '';
@@ -33,16 +45,18 @@ async function boot() {
 }
 
 
-// 单会话：沿用最近一条（接口按 created_at DESC 返回，第一条即最近），没有则创建。
+// 每班一条会话：沿用当前班级最近一条（接口按 created_at DESC 返回），没有则为该班创建。
 async function ensureConversation() {
-  if (conversationId) return;
+  if (conversationId && conversationClassId === (currentClassId || null)) return;
   const { conversations } = await api('/api/conversations');
-  if (conversations.length) { conversationId = conversations[0].id; return; }
+  const mine = conversations.find((c) => (c.class_id ?? null) === (currentClassId || null));
+  if (mine) { conversationId = mine.id; conversationClassId = mine.class_id ?? null; return; }
   const { conversation } = await api('/api/conversations', {
     method: 'POST',
     body: JSON.stringify({ classId: currentClassId || null, title: '会话' }),
   });
   conversationId = conversation.id;
+  conversationClassId = currentClassId || null;
 }
 
 // 历史回显（I-22）：用户消息与工具结果卡按落库原样重现；客户端临时气泡不落库、不回显。
@@ -100,7 +114,7 @@ function addToolResult(command, result) {
         lines.push(`优先核对 ${result.priorityReview.length} 份（暂无法判断）。`);
       }
     } else if (result.draftId) {
-      lines.push(`草稿已保存（${String(result.draftId).slice(0, 8)}…），尚未发布。用 /assign 发布。`);
+      lines.push(`草稿已保存（${String(result.draftId).slice(0, 8)}…），尚未发布。用上方「发布草稿」选择并确认发布。`);
     } else if (result.assignmentId) {
       lines.push(`已发布（作业 ${String(result.assignmentId).slice(0, 8)}…），题目与判据版本已冻结。`);
     } else if (Array.isArray(result.students)) {
@@ -141,8 +155,8 @@ function addQaAnswer(text) {
   div.scrollIntoView({ block: 'end' });
 }
 
-async function send() {
-  const content = $('input').value.trim();
+async function send(preset) {
+  const content = (preset ?? $('input').value).trim();
   if (!content) return;
   await ensureConversation();
   // 发送状态可见：先显示用户消息，输入在成功前不清空，失败时原样保留并可重试。
@@ -151,9 +165,9 @@ async function send() {
   $('sendStatus').textContent = '正在提交…';
   try {
     const data = await api(`/api/conversations/${conversationId}/messages`, {
-      method: 'POST', body: JSON.stringify({ content }),
+      method: 'POST', body: JSON.stringify({ content, classId: currentClassId || undefined }),
     });
-    $('input').value = '';
+    if (!preset) $('input').value = '';
     $('sendStatus').textContent = '';
     if (data.toolResult) {
       const cmd = content.trim().split(/\s+/)[0];
@@ -161,22 +175,72 @@ async function send() {
     } else if (data.answer) {
       addQaAnswer(data.answer);
     } else {
-      addMsg('note', '已记录。这句话的意图判断与执行由 Vika 运行时完成（本机未联调时不会假装执行）。');
+      addMsg('note', '已保存。这条消息没有触发本班作业问答。');
     }
   } catch (e) {
-    $('input').value = content;
+    if (!preset) $('input').value = content;
     $('sendStatus').textContent = `发送失败：${e.message}。内容已保留，点发送重试。`;
     addMsg('note', `发送失败：${e.message}（输入已保留）`);
   } finally {
     $('sendBtn').disabled = false;
   }
 }
-$('sendBtn').onclick = send;
+$('sendBtn').onclick = () => send();
 $('input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
 });
+// 快捷入口（#94）：点击即完成，不要求老师记命令或 ID。
+async function openPublishPicker() {
+  const panel = $('quickActionPanel');
+  panel.hidden = false;
+  if (!currentClassId) { panel.innerHTML = '<div class="msg note">先在左栏选择班级，再发布该班的草稿。</div>'; return; }
+  panel.innerHTML = '<div class="msg note">正在读取当前班级的未发布草稿…</div>';
+  try {
+    const { drafts } = await api(`/api/teacher/drafts?classId=${encodeURIComponent(currentClassId)}`);
+    const unpublished = drafts.filter((d) => d.status === 'draft');
+    if (!unpublished.length) {
+      panel.innerHTML = '<div class="msg note">当前班级暂无未发布草稿。先点「按判据出一份分层作业」存一份草稿。</div>';
+      return;
+    }
+    panel.innerHTML = '<div class="msg note">选择要发布的草稿（当前班级，未发布）：</div>'
+      + unpublished.map((d) => `<div class="msg tool"><strong>${esc(d.title)}</strong> <span class="faint">${esc(d.unit || '')} · ${d.item_count} 题</span> <button class="secondary" data-pick="${esc(d.id)}">选择</button></div>`).join('');
+    panel.querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => confirmPublish(unpublished.find((d) => d.id === b.dataset.pick));
+    });
+  } catch (e) {
+    panel.innerHTML = `<div class="msg note">读取草稿失败：${esc(e.message)}</div>`;
+  }
+}
+
+// 发布必须明确确认（#94）：选草稿不等于发布，确认后才调发布接口。
+function confirmPublish(draft) {
+  if (!draft) return;
+  const panel = $('quickActionPanel');
+  panel.innerHTML = `<div class="msg tool">将把《${esc(draft.title)}》发布到当前班级，学生即可作答。确认发布吗？
+    <div style="margin-top:8px"><button id="confirmPublishBtn">确认发布</button> <button class="secondary" id="cancelPublishBtn">取消</button></div></div>`;
+  $('cancelPublishBtn').onclick = () => { panel.hidden = true; };
+  $('confirmPublishBtn').onclick = async () => {
+    $('confirmPublishBtn').disabled = true;
+    try {
+      await api(`/api/teacher/drafts/${draft.id}/publish`, { method: 'POST', body: JSON.stringify({}) });
+      panel.hidden = true;
+      addMsg('note', `已发布《${draft.title}》到当前班级，可在作业页查看。`);
+    } catch (e) {
+      $('confirmPublishBtn').disabled = false;
+      addMsg('note', `发布失败：${e.message}`);
+    }
+  };
+}
+
 document.querySelectorAll('#quickChips button').forEach((b) => {
-  b.onclick = () => { $('input').value = b.dataset.fill; $('input').focus(); };
+  b.onclick = () => {
+    if (b.dataset.action === 'check') return send('/check');
+    else if (b.dataset.action === 'build') {
+      if (!currentClassId) { addMsg('note', '先在左栏选择班级，再出题。'); return; }
+      localStorage.setItem('hs_current_class', currentClassId);
+      location.href = '/compose.html';
+    } else if (b.dataset.action === 'publish') openPublishPicker();
+  };
 });
 
 $('attachBtn').onclick = () => $('attach').click();

@@ -29,15 +29,16 @@
           </div>
         </div>
         <div class="quick-chips" id="quickChips">
-          <button data-fill="/check ">📊 /check 看讲评与学情</button>
-          <button data-fill="/build ">🧩 /build 按判据出一份分层作业</button>
-          <button data-fill="/assign ">📮 /assign 发布草稿</button>
-          <button data-fill="这个班最近一次作业，哪些题错得最集中？">💬 问问 Vika</button>
+          <button data-action="check">📊 看讲评与学情</button>
+          <button data-action="build">🧩 按判据出一份分层作业</button>
+          <button data-action="publish">📮 发布草稿</button>
         </div>
+        <div id="quickActionPanel" hidden></div>
+        <div class="faint" style="text-align:center;margin-top:4px">本班作业问答 · 可以问「上次作业哪道题错得最多？」</div>
         <div class="composer">
           <button class="attach-btn" id="attachBtn" title="添加附件">＋</button>
           <input id="attach" type="file" hidden>
-          <textarea id="input" rows="2" placeholder="输入消息，或 /check、/build、/assign …（输入 / 有补全）" list="cmdList"></textarea>
+          <textarea id="input" rows="2" placeholder="问本班作业，或输入 /check 看讲评…" list="cmdList"></textarea>
           <datalist id="cmdList"></datalist>
           <button id="sendBtn">发送</button>
         </div>
